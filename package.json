@@ -20,7 +20,10 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "db:studio": "cd .. && npx prisma@prev studio --url=\"postgresql://postgres:postgres123@localhost:5432/nestjs_db\"",
+    "db:seed": "npx tsx src/prisma/seeds/index.ts",
+    "db:reset": "npx tsx src/prisma/reset.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -48,7 +51,8 @@
     "prisma": "^8.0.0-rc.35",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
-    "typescript": "^6.0.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^4.1.2"
   }

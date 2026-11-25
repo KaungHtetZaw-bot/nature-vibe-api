@@ -6,6 +6,7 @@ model User {
   phone     String?            @unique
   username  String?            @unique
   name      String
+  password  String
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }
