@@ -1,4 +1,4 @@
-import { DBClient } from "./index.js"
+import { DBClient } from "../db.js"
 
 const users = [ 
     {name: "Admin",username:"admin", email: "admin@example.com", password:"admin123"},
