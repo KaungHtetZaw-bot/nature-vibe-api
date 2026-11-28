@@ -13,6 +13,14 @@ export class UserService {
     return db.orm.public.User.whereUnique({ email }).first();
   }
 
+  async findById(id: number) {
+    return db.orm.public.User.whereUnique({ id }).first();
+  }
+
+  async updateRefreshToken(id: number, refreshToken: string | null) {
+    return db.orm.public.User.where({ id }).update({ refreshToken });
+  }
+
   async create(data: CreateUserData) {
     try {
       return await db.orm.public.User.create(data);

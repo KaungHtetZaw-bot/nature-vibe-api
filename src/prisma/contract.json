@@ -60,6 +60,13 @@
                   "kind": "scalar"
                 }
               },
+              "refreshToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -98,6 +105,9 @@
                 },
                 "phone": {
                   "column": "phone"
+                },
+                "refreshToken": {
+                  "column": "refreshToken"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -162,6 +172,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "refreshToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -207,7 +222,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "fa3322d343818b437b5200a3f2a6654c48d62a1148aa8e55303e9823d9db1b68"
+    "storageHash": "1dda383acfe3f931f581d24a4f0e9eba17d3f34c1ca61bbb6d009b6be43f1092"
   },
   "execution": {
     "executionHash": "9a5883a46a0f8f232598bc988951650620bebba27bb6d25c01513cb5e3fd94b9",
