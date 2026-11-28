@@ -1,9 +1,16 @@
-import { db } from "./db.js"
+import { db } from "./db.js";
 
 try {
-  const plan = db.raw.sql`TRUNCATE TABLE "public"."Role" CASCADE`.affectedCount().build()
-  await db.execute(plan)
-  console.log('All data deleted!');
+  const truncatePlan = db.raw
+    .sql`TRUNCATE TABLE "public"."Role", "public"."User", "public"."Category" CASCADE`
+    .affectedCount()
+    .build();
+
+  await db.execute(truncatePlan);
+  console.log("All data deleted!");
+} catch (err) {
+  console.error("Failed to truncate tables:", err);
+  throw err;
 } finally {
   await db.close();
 }
