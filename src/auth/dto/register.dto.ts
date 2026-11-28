@@ -10,6 +10,10 @@ export class RegisterDto {
   email: string;
 
   @IsString()
+  @MinLength(3)
+  username: string;
+
+  @IsString()
   @IsNotEmpty()
   @MinLength(2)
   name: string;

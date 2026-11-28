@@ -15,7 +15,10 @@ interface TokenUser {
   id: number;
   email: string;
   name: string;
+  roles: { name: string }[];
 }
+
+const DEFAULT_ROLE = 'user';
 
 @Injectable()
 export class AuthService {
@@ -36,9 +39,13 @@ export class AuthService {
 
     const user = await this.userService.create({
       email,
+      username: dto.username.trim(),
       name: dto.name.trim(),
       password: hashedPassword,
     });
+
+    // assignRole ensures the role row exists before connecting it.
+    await this.userService.assignRole(user.id, DEFAULT_ROLE);
 
     return {
       message: 'Registration successful',
@@ -46,6 +53,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         name: user.name,
+        roles: [DEFAULT_ROLE],
       },
     };
   }
@@ -92,8 +100,31 @@ export class AuthService {
     return { message: 'Logged out successfully' };
   }
 
+  /** Profile for GET /auth/me — roles are freshly read from the database. */
+  async me(userId: number) {
+    const user = await this.userService.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedException('Access denied');
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      name: user.name,
+      roles: user.roles.map((role) => role.name),
+      createdAt: user.createdAt,
+    };
+  }
+
   private async generateTokens(user: TokenUser) {
-    const payload: JwtPayload = { sub: user.id, email: user.email };
+    const roleNames = user.roles.map((role) => role.name);
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      roles: roleNames,
+    };
     const refreshPayload: JwtPayload = { ...payload, type: 'refresh' };
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -118,6 +149,7 @@ export class AuthService {
         id: user.id,
         email: user.email,
         name: user.name,
+        roles: roleNames,
       },
     };
   }

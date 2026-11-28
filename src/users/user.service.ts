@@ -3,6 +3,7 @@ import { db } from '../prisma/db.js';
 
 export interface CreateUserData {
   email: string;
+  username: string;
   name: string;
   password: string;
 }
@@ -10,11 +11,15 @@ export interface CreateUserData {
 @Injectable()
 export class UserService {
   async findByEmail(email: string) {
-    return db.orm.public.User.whereUnique({ email }).first();
+    return db.orm.public.User.whereUnique({ email })
+      .include('roles', (roles) => roles.select('name'))
+      .first();
   }
 
   async findById(id: number) {
-    return db.orm.public.User.whereUnique({ id }).first();
+    return db.orm.public.User.whereUnique({ id })
+      .include('roles', (roles) => roles.select('name'))
+      .first();
   }
 
   async updateRefreshToken(id: number, refreshToken: string | null) {
@@ -25,16 +30,48 @@ export class UserService {
     try {
       return await db.orm.public.User.create(data);
     } catch (error: unknown) {
-      const code =
-        typeof error === 'object' && error !== null && 'code' in error
-          ? String((error as { code?: unknown }).code)
-          : '';
+      const { sqlState, constraint } = error as {
+        sqlState?: unknown;
+        constraint?: unknown;
+      };
 
-      if (code.includes('UNIQUE') || code.includes('23505') || code.includes('P2002')) {
-        throw new ConflictException('Email already exists');
+      if (sqlState === '23505' || typeof constraint === 'string') {
+        throw new ConflictException(
+          constraint === 'User_username_key'
+            ? 'Username already exists'
+            : 'Email already exists',
+        );
       }
 
       throw error;
     }
+  }
+
+  /** Idempotent: makes sure a role row exists before it is connected. */
+  async ensureRole(name: string) {
+    await db.orm.public.Role.createAll([{ name }], { onConflict: 'skip' });
+  }
+
+  async assignRole(userId: number, roleName: string) {
+    await this.ensureRole(roleName);
+    await db.orm.public.User.where({ id: userId }).update({
+      roles: (roles) => roles.connect({ name: roleName }),
+    });
+  }
+
+  /** Admin-only listing: user profiles with role names, no credentials. */
+  async listAllWithRoles() {
+    const users = await db.orm.public.User.include('roles', (roles) =>
+      roles.select('name'),
+    ).all();
+
+    return users.map((user) => ({
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      name: user.name,
+      roles: user.roles.map((role) => role.name),
+      createdAt: user.createdAt,
+    }));
   }
 }

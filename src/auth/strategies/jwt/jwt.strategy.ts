@@ -5,12 +5,15 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 export interface JwtPayload {
   sub: number;
   email: string;
+  /** Role names — read from the token, never from the DB, by RolesGuard. */
+  roles?: string[];
   type?: 'refresh';
 }
 
 export interface AuthenticatedUser {
   userId: number;
   email: string;
+  roles: string[];
 }
 
 @Injectable()
@@ -24,6 +27,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: JwtPayload): AuthenticatedUser {
-    return { userId: payload.sub, email: payload.email };
+    return {
+      userId: payload.sub,
+      email: payload.email,
+      roles: payload.roles ?? [],
+    };
   }
 }

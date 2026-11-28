@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -8,7 +8,7 @@ import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard.js';
 import { RefreshTokenGuard } from './guards/jwt-auth/refresh-token.guard.js';
 
 interface AuthenticatedRequest extends Request {
-  user: { userId: number; email: string };
+  user: { userId: number; email: string; roles: string[] };
 }
 
 @Controller('auth')
@@ -29,6 +29,12 @@ export class AuthController {
   @Post('refresh')
   refresh(@Req() req: AuthenticatedRequest, @Body() dto: RefreshTokenDto) {
     return this.authService.refreshTokens(req.user.userId, dto.refreshToken);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  me(@Req() req: AuthenticatedRequest) {
+    return this.authService.me(req.user.userId);
   }
 
   @UseGuards(JwtAuthGuard)
