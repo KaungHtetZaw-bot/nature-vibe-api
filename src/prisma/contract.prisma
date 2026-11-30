@@ -1,22 +1,47 @@
 // use prisma-8
 
+enum OtpPurpose {
+  PHONE_VERIFICATION
+  PASSWORD_RESET
+  PHONE_CHANGE
+}
+
+model OtpChallenge {
+  id          Int       @id @default(autoincrement())
+  purpose     OtpPurpose
+  phone       String    @unique
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  requestedAt DateTime  @default(now())
+  verifiedAt  DateTime?
+
+  createdAt   DateTime  @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([phone, purpose])
+  @@index([expiresAt])
+}
+
 model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  phone     String?            @unique
-  username  String             @unique
-  name      String
-  password  String
-  refreshToken String?
-  roles     Role[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  id              Int                @id @default(autoincrement())
+  email           String?            @unique
+  emailVerifiedAt DateTime?
+  phone           String             @unique
+  phoneVerifiedAt DateTime?
+  username        String             @unique
+  name            String
+  password        String?
+  refreshToken    String?
+  roles           Role[]
+  createdAt       DateTime           @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
 }
 
 model Role {
   id        Int                @id @default(autoincrement())
   name      String             @unique
-  users     User[]
+  userRoles UserRole[]
   createdAt DateTime           @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 }

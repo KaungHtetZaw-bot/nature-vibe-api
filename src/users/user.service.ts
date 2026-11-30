@@ -2,16 +2,17 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { db } from '../prisma/db.js';
 
 export interface CreateUserData {
-  email: string;
+  email?: string;
   username: string;
   name: string;
   password: string;
+  phone:string
 }
 
 @Injectable()
 export class UserService {
-  async findByEmail(email: string) {
-    return db.orm.public.User.whereUnique({ email })
+  async findByPhone(phone: string) {
+    return db.orm.public.User.whereUnique({ phone })
       .include('roles', (roles) => roles.select('name'))
       .first();
   }

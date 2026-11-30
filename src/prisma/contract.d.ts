@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'ebf81ae20c90fd7deb64be6ca9fb20a94538a565e4058c8147bd350efede8202'>;
+  StorageHashBase<'405cae9a6aa5f9b7aefcad1e21dd6a5af0297c12649f54a6bc6f8b9d98730794'>;
 export type ExecutionHash =
-  ExecutionHashBase<'eb56126d26c997d5e68dc47e4ee717c53253ed4de1795a206b20efd03c1a04f9'>;
+  ExecutionHashBase<'e788eac56a2acb119e6103d8ec3279a6dfb7deff9f45b25ae0d88f9b29f916b8'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -270,7 +270,18 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
   : Encoded;
 type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 
-type FieldTypeOverrides = {};
+type FieldTypeOverrides = {
+  readonly public: {
+    readonly models: {
+      readonly OtpChallenge: {
+        readonly purpose: {
+          readonly output: 'PHONE_VERIFICATION' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
+          readonly input: 'PHONE_VERIFICATION' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
+        };
+      };
+    };
+  };
+};
 export type FieldOutputTypes = FieldTypesFromDomain<
   ContractBase['domain']['namespaces'],
   CodecTypes,
@@ -287,7 +298,16 @@ export type FieldInputTypes = FieldTypesFromDomain<
   'input',
   ContractBase['storage']['namespaces']
 >;
-type ColumnTypeOverrides = {};
+type ColumnTypeOverrides = {
+  readonly public: {
+    readonly OtpChallenge: {
+      readonly purpose: {
+        readonly output: 'PHONE_VERIFICATION' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
+        readonly input: 'PHONE_VERIFICATION' | 'PASSWORD_RESET' | 'PHONE_CHANGE';
+      };
+    };
+  };
+};
 export type StorageColumnTypes = ColumnTypesFromStorage<
   ContractBase['storage'],
   CodecTypes,
@@ -315,13 +335,26 @@ export namespace Models {
     services: public_Service[];
     readonly [RelationKeys]?: 'services';
   };
+  export type public_OtpChallenge = {
+    attempts: FieldOutputTypes['public']['OtpChallenge']['attempts'];
+    codeHash: FieldOutputTypes['public']['OtpChallenge']['codeHash'];
+    createdAt: FieldOutputTypes['public']['OtpChallenge']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['OtpChallenge']['expiresAt'];
+    id: FieldOutputTypes['public']['OtpChallenge']['id'];
+    phone: FieldOutputTypes['public']['OtpChallenge']['phone'];
+    purpose: FieldOutputTypes['public']['OtpChallenge']['purpose'];
+    requestedAt: FieldOutputTypes['public']['OtpChallenge']['requestedAt'];
+    updatedAt: FieldOutputTypes['public']['OtpChallenge']['updatedAt'];
+    verifiedAt: FieldOutputTypes['public']['OtpChallenge']['verifiedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_Role = {
     createdAt: FieldOutputTypes['public']['Role']['createdAt'];
     id: FieldOutputTypes['public']['Role']['id'];
     name: FieldOutputTypes['public']['Role']['name'];
     updatedAt: FieldOutputTypes['public']['Role']['updatedAt'];
-    users: public_User[];
-    readonly [RelationKeys]?: 'users';
+    userRoles: public_UserRole[];
+    readonly [RelationKeys]?: 'userRoles';
   };
   export type public_Service = {
     basePrice: FieldOutputTypes['public']['Service']['basePrice'];
@@ -353,10 +386,12 @@ export namespace Models {
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
+    emailVerifiedAt: FieldOutputTypes['public']['User']['emailVerifiedAt'];
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
     password: FieldOutputTypes['public']['User']['password'];
     phone: FieldOutputTypes['public']['User']['phone'];
+    phoneVerifiedAt: FieldOutputTypes['public']['User']['phoneVerifiedAt'];
     refreshToken: FieldOutputTypes['public']['User']['refreshToken'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     username: FieldOutputTypes['public']['User']['username'];
@@ -375,6 +410,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Category: Models.public_Category;
+    OtpChallenge: Models.public_OtpChallenge;
     Role: Models.public_Role;
     Service: Models.public_Service;
     ServiceVariant: Models.public_ServiceVariant;
@@ -460,6 +496,99 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['name'] }];
               indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly OtpChallenge: {
+              columns: {
+                readonly attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly codeHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expiresAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly purpose: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requestedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly verifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['phone'] },
+                { readonly columns: readonly ['phone', 'purpose'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'OtpChallenge_expiresAt_idx_6b6b8c10';
+                  readonly prefix: 'OtpChallenge_expiresAt_idx';
+                  readonly columns: readonly ['expiresAt'];
+                  readonly unique: false;
+                },
+              ];
               foreignKeys: readonly [];
             };
             readonly Role: {
@@ -704,7 +833,14 @@ type ContractBase = Omit<
                 readonly email: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly emailVerifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly id: {
@@ -726,13 +862,20 @@ type ContractBase = Omit<
                 readonly password: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly phoneVerifiedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly refreshToken: {
@@ -823,6 +966,12 @@ type ContractBase = Omit<
               ];
             };
           };
+          readonly valueSet: {
+            readonly OtpPurpose: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PHONE_VERIFICATION', 'PASSWORD_RESET', 'PHONE_CHANGE'];
+            };
+          };
         };
       };
     };
@@ -834,6 +983,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly Category: { readonly namespace: 'public' & NamespaceId; readonly model: 'Category' };
+    readonly OtpChallenge: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'OtpChallenge';
+    };
     readonly Role: { readonly namespace: 'public' & NamespaceId; readonly model: 'Role' };
     readonly Service: { readonly namespace: 'public' & NamespaceId; readonly model: 'Service' };
     readonly ServiceVariant: {
@@ -913,6 +1066,87 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly OtpChallenge: {
+            readonly fields: {
+              readonly attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly codeHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly phone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly purpose: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requestedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly verifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'OtpChallenge';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempts: { readonly column: 'attempts' };
+                readonly codeHash: { readonly column: 'codeHash' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly id: { readonly column: 'id' };
+                readonly phone: { readonly column: 'phone' };
+                readonly purpose: { readonly column: 'purpose' };
+                readonly requestedAt: { readonly column: 'requestedAt' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly verifiedAt: { readonly column: 'verifiedAt' };
+              };
+            };
+          };
           readonly Role: {
             readonly fields: {
               readonly createdAt: {
@@ -941,19 +1175,15 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly users: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:M';
+              readonly userRoles: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserRole';
+                };
+                readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['roleId'];
-                };
-                readonly through: {
-                  readonly table: 'UserRole';
-                  readonly namespaceId: 'public';
-                  readonly parentColumns: readonly ['roleId'];
-                  readonly childColumns: readonly ['userId'];
-                  readonly targetColumns: readonly ['id'];
                 };
               };
             };
@@ -1144,8 +1374,16 @@ type ContractBase = Omit<
                 };
               };
               readonly email: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly emailVerifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly id: {
                 readonly nullable: false;
@@ -1156,12 +1394,20 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly password: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly phone: {
-                readonly nullable: true;
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phoneVerifiedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly refreshToken: {
                 readonly nullable: true;
@@ -1203,10 +1449,12 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
+                readonly emailVerifiedAt: { readonly column: 'emailVerifiedAt' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
                 readonly password: { readonly column: 'password' };
                 readonly phone: { readonly column: 'phone' };
+                readonly phoneVerifiedAt: { readonly column: 'phoneVerifiedAt' };
                 readonly refreshToken: { readonly column: 'refreshToken' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly username: { readonly column: 'username' };
@@ -1253,6 +1501,23 @@ type ContractBase = Omit<
               };
             };
           };
+        };
+        readonly enum: {
+          readonly OtpPurpose: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PHONE_VERIFICATION'; readonly value: 'PHONE_VERIFICATION' },
+              { readonly name: 'PASSWORD_RESET'; readonly value: 'PASSWORD_RESET' },
+              { readonly name: 'PHONE_CHANGE'; readonly value: 'PHONE_CHANGE' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly OtpPurpose: readonly [
+            { readonly name: 'PHONE_VERIFICATION'; readonly value: 'PHONE_VERIFICATION' },
+            { readonly name: 'PASSWORD_RESET'; readonly value: 'PASSWORD_RESET' },
+            { readonly name: 'PHONE_CHANGE'; readonly value: 'PHONE_CHANGE' },
+          ];
         };
       };
     };
@@ -1318,6 +1583,35 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Category';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'OtpChallenge';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'OtpChallenge';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

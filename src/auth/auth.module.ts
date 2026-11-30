@@ -6,10 +6,13 @@ import { JwtModule } from '@nestjs/jwt';
 import type { StringValue } from 'ms';
 import { JwtStrategy } from './strategies/jwt/jwt.strategy.js';
 import { JwtRefreshStrategy } from './strategies/jwt/jwt-refresh.strategy.js';
+import { SmsModule } from '../sms/sms.module.js';
+import { OtpService } from '../otp/otp.service.js';
 
 @Module({
   imports: [
     UserModule,
+    SmsModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET,
       signOptions: {
@@ -18,6 +21,6 @@ import { JwtRefreshStrategy } from './strategies/jwt/jwt-refresh.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, JwtRefreshStrategy],
+  providers: [AuthService, JwtStrategy, JwtRefreshStrategy,OtpService],
 })
 export class AuthModule {}

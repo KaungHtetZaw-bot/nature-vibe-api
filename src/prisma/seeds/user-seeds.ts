@@ -6,6 +6,7 @@ const users = [
     name: 'Admin',
     username: 'admin',
     email: 'admin@example.com',
+    phone: '+959100000001',
     password: 'admin123',
     role: 'admin',
   },
@@ -13,6 +14,7 @@ const users = [
     name: 'Alice',
     username: 'hair-stylish',
     email: 'hair@example.com',
+    phone: '+959100000002',
     password: 'hair123',
     role: 'staff',
   },
@@ -20,6 +22,7 @@ const users = [
     name: 'Bob',
     username: 'nail-stylish',
     email: 'nail@example.com',
+    phone: '+959100000003',
     password: 'nail123',
     role: 'staff',
   },
@@ -27,6 +30,7 @@ const users = [
     name: 'Eddy',
     username: 'customer1',
     email: 'customer1@example.com',
+    phone: '+959100000004',
     password: 'admin123',
     role: 'customer',
   },
@@ -34,6 +38,7 @@ const users = [
     name: 'Dumy',
     username: 'customer2',
     email: 'customer2@example.com',
+    phone: '+959100000005',
     password: 'password',
     role: 'customer',
   },
@@ -41,6 +46,7 @@ const users = [
     name: 'Garp',
     username: 'customer3',
     email: 'customer3@example.com',
+    phone: '+959100000006',
     password: 'password',
     role: 'customer',
   },
@@ -48,6 +54,7 @@ const users = [
     name: 'Mya Mya',
     username: 'customer4',
     email: 'customer4@example.com',
+    phone: '+959100000007',
     password: 'password',
     role: 'customer',
   },
@@ -65,13 +72,16 @@ export const userSeeds = async (db: DBClient) => {
     if (!role) {
       throw new Error(`Role "${user.role}" not found`);
     }
-
+    const now = new Date()
     // Create or update user
     const createdUser = await db.orm.public.User.upsert({
       create: {
         name: user.name,
+        phone: user.phone,
         username: user.username,
         email: user.email,
+        emailVerifiedAt: now,
+        phoneVerifiedAt: now,
         password: hashedPassword,
       },
       update: {

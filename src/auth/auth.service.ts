@@ -10,26 +10,32 @@ import { UserService } from '../users/user.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import type { JwtPayload } from './strategies/jwt/jwt.strategy.js';
+import { OtpService } from '../otp/otp.service.js';
+import { db } from '../prisma/db.js';
 
 interface TokenUser {
   id: number;
-  email: string;
+  email?: string | null;
+  phone:string;
   name: string;
   roles: { name: string }[];
 }
 
-const DEFAULT_ROLE = 'user';
+const DEFAULT_ROLE = 'customer';
+const { OtpPurpose } = db.enums.public
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
+    private readonly otpService: OtpService,
   ) {}
 
   async register(dto: RegisterDto) {
-    const email = dto.email.trim().toLowerCase();
-    const existingUser = await this.userService.findByEmail(email);
+    const email = dto?.email?.trim().toLowerCase();
+    const phone = dto.phone.trim()
+    const existingUser = await this.userService.findByPhone(phone);
 
     if (existingUser) {
       throw new ConflictException('Email already exists');
@@ -39,16 +45,19 @@ export class AuthService {
 
     const user = await this.userService.create({
       email,
+      phone,
       username: dto.username.trim(),
       name: dto.name.trim(),
       password: hashedPassword,
     });
+    await this.otpService.generate(phone,OtpPurpose.members.PHONE_VERIFICATION);
+
 
     // assignRole ensures the role row exists before connecting it.
     await this.userService.assignRole(user.id, DEFAULT_ROLE);
 
     return {
-      message: 'Registration successful',
+      message: 'Registration successful.Please verify your phone number.',
       user: {
         id: user.id,
         email: user.email,
@@ -59,8 +68,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const email = dto.email.trim().toLowerCase();
-    const user = await this.userService.findByEmail(email);
+    // const email = dto?.email?.trim().toLowerCase();
+    const phone = dto.phone.trim()
+    const user = await this.userService.findByPhone(phone);
 
     if (!user || !user.password) {
       throw new UnauthorizedException('Invalid credentials');
@@ -72,7 +82,52 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (!user.phoneVerifiedAt) {
+      throw new UnauthorizedException('Please verify your phone number first');
+    }
+
     return this.generateTokens(user);
+  }
+
+  async verifyPhone(phone: string, code: string) {
+    const outcome = await db.transaction(async (tx) => {
+      const user = await tx.orm.public.User.whereUnique({ phone }).forUpdate().first();
+      if (!user) {
+        throw new UnauthorizedException('Phone verification failed');
+      }
+
+      if (user.phoneVerifiedAt) {
+        throw new ConflictException('Phone number is already verified');
+      }
+
+      const otpResult = await this.otpService.verify(
+        tx,
+        phone,
+        code,
+        OtpPurpose.members.PHONE_VERIFICATION,
+      );
+      if (otpResult === 'invalid') {
+        return false;
+      }
+
+      await tx.orm.public.User.whereUnique({ phone }).update({
+        phoneVerifiedAt: new Date(),
+      });
+      return true;
+    });
+
+    if (!outcome) {
+      throw new UnauthorizedException('Invalid OTP');
+    }
+    const updatedUser = await this.userService.findByPhone(phone);
+    if (!updatedUser) {
+      throw new UnauthorizedException('Phone verification failed');
+    }
+    return this.generateTokens(updatedUser);
   }
 
   async refreshTokens(userId: number, refreshToken: string) {
@@ -122,7 +177,8 @@ export class AuthService {
     const roleNames = user.roles.map((role) => role.name);
     const payload: JwtPayload = {
       sub: user.id,
-      email: user.email,
+      email: user?.email ?? "",
+      phone: user.phone,
       roles: roleNames,
     };
     const refreshPayload: JwtPayload = { ...payload, type: 'refresh' };
@@ -147,8 +203,9 @@ export class AuthService {
       refreshToken,
       user: {
         id: user.id,
-        email: user.email,
         name: user.name,
+        phone: user.phone,
+        email: user.email,
         roles: roleNames,
       },
     };

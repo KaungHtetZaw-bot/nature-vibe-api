@@ -6,6 +6,10 @@ import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard.js';
 import { RefreshTokenGuard } from './guards/jwt-auth/refresh-token.guard.js';
+import { OtpService } from '../otp/otp.service.js';
+import { RequestOtpDto } from '../otp/dto/request-otp.dto.js';
+import { OtpPurpose } from '../otp/otp-purpose.enum.js';
+import { VerifyOtpDto } from '../otp/dto/verify-otp.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: { userId: number; email: string; roles: string[] };
@@ -13,16 +17,31 @@ interface AuthenticatedRequest extends Request {
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService,private readonly otpService:OtpService) {}
 
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  // @Post('test-otp')
+  // testOtp(@Body('phone') phone: string) {
+  //   return this.otpService.generate(phone);
+  // }
+
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('phone/request-otp')
+  requestOtp(@Body() dto: RequestOtpDto) {
+    return this.otpService.generate(dto.phone,OtpPurpose.PHONE_VERIFICATION);
+  }
+
+  @Post('phone/verify-otp')
+  verifyOtp(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyPhone(dto.phone, dto.code);
   }
 
   @UseGuards(RefreshTokenGuard)

@@ -8,6 +8,10 @@
       "model": "Category",
       "namespace": "public"
     },
+    "OtpChallenge": {
+      "model": "OtpChallenge",
+      "namespace": "public"
+    },
     "Role": {
       "model": "Role",
       "namespace": "public"
@@ -32,6 +36,25 @@
   "domain": {
     "namespaces": {
       "public": {
+        "enum": {
+          "OtpPurpose": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PHONE_VERIFICATION",
+                "value": "PHONE_VERIFICATION"
+              },
+              {
+                "name": "PASSWORD_RESET",
+                "value": "PASSWORD_RESET"
+              },
+              {
+                "name": "PHONE_CHANGE",
+                "value": "PHONE_CHANGE"
+              }
+            ]
+          }
+        },
         "models": {
           "Category": {
             "fields": {
@@ -136,6 +159,138 @@
               "table": "Category"
             }
           },
+          "OtpChallenge": {
+            "fields": {
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "codeHash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "expiresAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "phone": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purpose": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "OtpPurpose",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "requestedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "verifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "attempts": {
+                  "column": "attempts"
+                },
+                "codeHash": {
+                  "column": "codeHash"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "expiresAt": {
+                  "column": "expiresAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "phone": {
+                  "column": "phone"
+                },
+                "purpose": {
+                  "column": "purpose"
+                },
+                "requestedAt": {
+                  "column": "requestedAt"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "verifiedAt": {
+                  "column": "verifiedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "OtpChallenge"
+            }
+          },
           "Role": {
             "fields": {
               "createdAt": {
@@ -174,8 +329,8 @@
               }
             },
             "relations": {
-              "users": {
-                "cardinality": "N:M",
+              "userRoles": {
+                "cardinality": "1:N",
                 "on": {
                   "localFields": [
                     "id"
@@ -184,21 +339,8 @@
                     "roleId"
                   ]
                 },
-                "through": {
-                  "childColumns": [
-                    "userId"
-                  ],
-                  "namespaceId": "public",
-                  "parentColumns": [
-                    "roleId"
-                  ],
-                  "table": "UserRole",
-                  "targetColumns": [
-                    "id"
-                  ]
-                },
                 "to": {
-                  "model": "User",
+                  "model": "UserRole",
                   "namespace": "public"
                 }
               }
@@ -498,10 +640,20 @@
                 }
               },
               "email": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "emailVerifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "id": {
@@ -519,17 +671,27 @@
                 }
               },
               "password": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "phone": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "phoneVerifiedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "refreshToken": {
@@ -595,6 +757,9 @@
                 "email": {
                   "column": "email"
                 },
+                "emailVerifiedAt": {
+                  "column": "emailVerifiedAt"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -606,6 +771,9 @@
                 },
                 "phone": {
                   "column": "phone"
+                },
+                "phoneVerifiedAt": {
+                  "column": "phoneVerifiedAt"
                 },
                 "refreshToken": {
                   "column": "refreshToken"
@@ -761,6 +929,133 @@
                 {
                   "columns": [
                     "name"
+                  ]
+                }
+              ]
+            },
+            "OtpChallenge": {
+              "checks": [
+                {
+                  "expression": "\"purpose\" IN ('PHONE_VERIFICATION', 'PASSWORD_RESET', 'PHONE_CHANGE')",
+                  "name": "OtpChallenge_purpose_check_eb290ef8",
+                  "prefix": "OtpChallenge_purpose_check"
+                }
+              ],
+              "columns": {
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "codeHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "expiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "purpose": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "OtpPurpose",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "requestedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "verifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "expiresAt"
+                  ],
+                  "name": "OtpChallenge_expiresAt_idx_6b6b8c10",
+                  "prefix": "OtpChallenge_expiresAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "phone"
+                  ]
+                },
+                {
+                  "columns": [
+                    "phone",
+                    "purpose"
                   ]
                 }
               ]
@@ -1062,7 +1357,15 @@
                 "email": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
+                },
+                "emailVerifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -1081,12 +1384,20 @@
                 "password": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": true
+                  "nullable": false
+                },
+                "phoneVerifiedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "refreshToken": {
                   "codecId": "pg/text@1",
@@ -1213,16 +1524,26 @@
               },
               "uniques": []
             }
+          },
+          "valueSet": {
+            "OtpPurpose": {
+              "kind": "valueSet",
+              "values": [
+                "PHONE_VERIFICATION",
+                "PASSWORD_RESET",
+                "PHONE_CHANGE"
+              ]
+            }
           }
         },
         "id": "public",
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ebf81ae20c90fd7deb64be6ca9fb20a94538a565e4058c8147bd350efede8202"
+    "storageHash": "405cae9a6aa5f9b7aefcad1e21dd6a5af0297c12649f54a6bc6f8b9d98730794"
   },
   "execution": {
-    "executionHash": "eb56126d26c997d5e68dc47e4ee717c53253ed4de1795a206b20efd03c1a04f9",
+    "executionHash": "e788eac56a2acb119e6103d8ec3279a6dfb7deff9f45b25ae0d88f9b29f916b8",
     "mutations": {
       "defaults": [
         {
@@ -1256,6 +1577,41 @@
           },
           "ref": {
             "entry": "Category",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "OtpChallenge",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "OtpChallenge",
             "field": "updatedAt",
             "namespace": "public"
           }

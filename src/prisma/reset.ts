@@ -2,7 +2,7 @@ import { db } from "./db.js";
 
 try {
   const truncatePlan = db.raw
-    .sql`TRUNCATE TABLE "public"."Role", "public"."User", "public"."Category" CASCADE`
+    .sql`TRUNCATE TABLE "public"."Role", "public"."User", "public"."Category","public"."OtpChallenge" CASCADE`
     .affectedCount()
     .build();
 

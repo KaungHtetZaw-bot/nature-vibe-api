@@ -7,11 +7,13 @@ import { ConfigModule } from "@nestjs/config"
 import { CategoryModule } from './modules/service/category/category.module.js';
 import { ServiceModule } from './modules/service/service/service.module.js';
 import { ServiceVariantModule } from './modules/service/service-variant/service-variant.module.js';
+import { SmsModule } from './sms/sms.module.js';
+import { OtpModule } from './otp/otp.module.js';
 
 @Module({
   imports: [AuthModule, UserModule, ConfigModule.forRoot({
     isGlobal: true
-  }), CategoryModule, ServiceModule, ServiceVariantModule],
+  }), CategoryModule, ServiceModule, ServiceVariantModule, SmsModule, OtpModule],
   controllers: [AppController],
   providers: [AppService],
 })
