@@ -9,7 +9,7 @@ enum OtpPurpose {
 model OtpChallenge {
   id          Int       @id @default(autoincrement())
   purpose     OtpPurpose
-  phone       String    @unique
+  phone       String
   codeHash    String
   attempts    Int       @default(0)
   expiresAt   DateTime

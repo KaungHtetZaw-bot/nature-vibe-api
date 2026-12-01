@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'405cae9a6aa5f9b7aefcad1e21dd6a5af0297c12649f54a6bc6f8b9d98730794'>;
+  StorageHashBase<'da425aeacb04c9eff9750279d50bd0d208bbc1a0c328725c55c28ec33fb116e2'>;
 export type ExecutionHash =
   ExecutionHashBase<'e788eac56a2acb119e6103d8ec3279a6dfb7deff9f45b25ae0d88f9b29f916b8'>;
 export type ProfileHash =
@@ -577,10 +577,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [
-                { readonly columns: readonly ['phone'] },
-                { readonly columns: readonly ['phone', 'purpose'] },
-              ];
+              uniques: readonly [{ readonly columns: readonly ['phone', 'purpose'] }];
               indexes: readonly [
                 {
                   readonly name: 'OtpChallenge_expiresAt_idx_6b6b8c10';

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "dropConstraint.OtpChallenge.OtpChallenge_phone_key",
+    "label": "Drop constraint \"OtpChallenge_phone_key\" on \"OtpChallenge\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "OtpChallenge_phone_key",
+        "table": "OtpChallenge"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OtpChallenge_phone_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OtpChallenge_phone_key",
+          "public",
+          "\"public\".\"OtpChallenge\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"OtpChallenge_phone_key\" on \"OtpChallenge\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"OtpChallenge_phone_key\"",
+        "sql": "ALTER TABLE \"public\".\"OtpChallenge\" DROP CONSTRAINT \"OtpChallenge_phone_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"OtpChallenge_phone_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OtpChallenge_phone_key",
+          "public",
+          "\"public\".\"OtpChallenge\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OtpChallenge_phone_key\" on \"OtpChallenge\""
+        }
+      }
+    ]
+  }
+]

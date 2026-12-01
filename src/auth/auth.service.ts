@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   UnauthorizedException,
@@ -9,6 +10,7 @@ import type { StringValue } from 'ms';
 import { UserService } from '../users/user.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import type { JwtPayload } from './strategies/jwt/jwt.strategy.js';
 import { OtpService } from '../otp/otp.service.js';
 import { db } from '../prisma/db.js';
@@ -124,6 +126,153 @@ export class AuthService {
     const updatedUser = await this.userService.findByPhone(phone);
     if (!updatedUser) {
       throw new UnauthorizedException('Phone verification failed');
+    }
+    return this.generateTokens(updatedUser);
+  }
+
+  /**
+   * Step 1 of password reset (POST /auth/forgot-password). Sends an OTP over
+   * SMS when the account exists. The response is identical either way, and the
+   * resend cooldown is swallowed, so the endpoint cannot be used to probe which
+   * phone numbers have accounts.
+   */
+  async forgotPassword(phoneRaw: string) {
+    const phone = phoneRaw.trim();
+    const user = await this.userService.findByPhone(phone);
+
+    if (user) {
+      try {
+        await this.otpService.generate(
+          phone,
+          OtpPurpose.members.PASSWORD_RESET,
+        );
+      } catch (error) {
+        if (!(error instanceof BadRequestException)) {
+          throw error;
+        }
+        // Resend throttled: still answer with the generic response.
+      }
+    }
+
+    return {
+      message:
+        'If an account with that phone number exists, a verification code has been sent.',
+    };
+  }
+
+  /**
+   * Step 2 of password reset (POST /auth/reset-password). Verifies the OTP,
+   * stores the new argon2 hash, marks the phone verified (the OTP proves
+   * possession of the SIM) and revokes every existing session by clearing the
+   * stored refresh token.
+   */
+  async resetPassword(dto: ResetPasswordDto) {
+    const phone = dto.phone.trim();
+    // Hash outside the transaction: argon2 is deliberately slow.
+    const hashedPassword = await argon2.hash(dto.password);
+
+    await db.transaction(async (tx) => {
+      const user = await tx.orm.public.User.whereUnique({ phone })
+        .forUpdate()
+        .first();
+      if (!user) {
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      const otpResult = await this.otpService.verify(
+        tx,
+        phone,
+        dto.code,
+        OtpPurpose.members.PASSWORD_RESET,
+      );
+      if (otpResult === 'invalid') {
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      await tx.orm.public.User.whereUnique({ id: user.id }).update({
+        password: hashedPassword,
+        phoneVerifiedAt: user.phoneVerifiedAt ?? new Date(),
+        refreshToken: null,
+      });
+    });
+
+    return { message: 'Password has been reset successfully. Please log in.' };
+  }
+
+  /** Step 1 of phone change (POST /auth/phone/change/request-otp). */
+  async requestPhoneChange(userId: number, newPhoneRaw: string) {
+    const newPhone = newPhoneRaw.trim();
+    const user = await this.userService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('Access denied');
+    }
+    if (user.phone === newPhone) {
+      throw new BadRequestException(
+        'New phone number must be different from the current one',
+      );
+    }
+
+    const existing = await this.userService.findByPhone(newPhone);
+    if (existing) {
+      throw new ConflictException('Phone number is already in use');
+    }
+
+    await this.otpService.generate(newPhone, OtpPurpose.members.PHONE_CHANGE);
+
+    return {
+      message: 'Verification code sent to your new phone number.',
+    };
+  }
+
+  /**
+   * Step 2 of phone change (POST /auth/phone/change/verify-otp). The OTP goes
+   * to the new number, so verifying it both proves ownership and authorizes the
+   * swap. Returns fresh tokens because the access token embeds the phone.
+   */
+  async changePhone(userId: number, newPhoneRaw: string, code: string) {
+    const newPhone = newPhoneRaw.trim();
+
+    await db.transaction(async (tx) => {
+      const user = await tx.orm.public.User.whereUnique({ id: userId })
+        .forUpdate()
+        .first();
+      if (!user) {
+        throw new UnauthorizedException('Access denied');
+      }
+      if (user.phone === newPhone) {
+        throw new BadRequestException(
+          'New phone number must be different from the current one',
+        );
+      }
+
+      const otpResult = await this.otpService.verify(
+        tx,
+        newPhone,
+        code,
+        OtpPurpose.members.PHONE_CHANGE,
+      );
+      if (otpResult === 'invalid') {
+        throw new UnauthorizedException('Invalid OTP');
+      }
+
+      try {
+        await tx.orm.public.User.whereUnique({ id: userId }).update({
+          phone: newPhone,
+          phoneVerifiedAt: user.phoneVerifiedAt ?? new Date(),
+        });
+      } catch (error: unknown) {
+        const { sqlState } = error as { sqlState?: unknown };
+        if (sqlState === '23505') {
+          // Another account claimed the number between request and verify.
+          throw new ConflictException('Phone number is already in use');
+        }
+        throw error;
+      }
+    });
+
+    const updatedUser = await this.userService.findById(userId);
+    if (!updatedUser) {
+      throw new UnauthorizedException('Access denied');
     }
     return this.generateTokens(updatedUser);
   }

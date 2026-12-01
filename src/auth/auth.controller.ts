@@ -10,6 +10,10 @@ import { OtpService } from '../otp/otp.service.js';
 import { RequestOtpDto } from '../otp/dto/request-otp.dto.js';
 import { OtpPurpose } from '../otp/otp-purpose.enum.js';
 import { VerifyOtpDto } from '../otp/dto/verify-otp.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { ChangePhoneRequestDto } from './dto/change-phone-request.dto.js';
+import { ChangePhoneVerifyDto } from './dto/change-phone-verify.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: { userId: number; email: string; roles: string[] };
@@ -42,6 +46,38 @@ export class AuthController {
   @Post('phone/verify-otp')
   verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.authService.verifyPhone(dto.phone, dto.code);
+  }
+
+  @Post('forgot-password')
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.phone);
+  }
+
+  @Post('reset-password')
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('phone/change/request-otp')
+  requestPhoneChange(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ChangePhoneRequestDto,
+  ) {
+    return this.authService.requestPhoneChange(req.user.userId, dto.newPhone);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('phone/change/verify-otp')
+  changePhone(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ChangePhoneVerifyDto,
+  ) {
+    return this.authService.changePhone(
+      req.user.userId,
+      dto.newPhone,
+      dto.code,
+    );
   }
 
   @UseGuards(RefreshTokenGuard)

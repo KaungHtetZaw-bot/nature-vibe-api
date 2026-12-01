@@ -1049,11 +1049,6 @@
               "uniques": [
                 {
                   "columns": [
-                    "phone"
-                  ]
-                },
-                {
-                  "columns": [
                     "phone",
                     "purpose"
                   ]
@@ -1540,7 +1535,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "405cae9a6aa5f9b7aefcad1e21dd6a5af0297c12649f54a6bc6f8b9d98730794"
+    "storageHash": "da425aeacb04c9eff9750279d50bd0d208bbc1a0c328725c55c28ec33fb116e2"
   },
   "execution": {
     "executionHash": "e788eac56a2acb119e6103d8ec3279a6dfb7deff9f45b25ae0d88f9b29f916b8",
