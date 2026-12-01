@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsPhoneNumber,
   IsString,
   MinLength,
@@ -14,6 +15,7 @@ export class LoginDto {
   phone: string;
 
   @IsEmail()
+  @IsOptional()
   email?: string;
 
   @IsString()

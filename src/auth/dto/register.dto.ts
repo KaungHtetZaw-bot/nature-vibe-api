@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsPhoneNumber,
   IsString,
   MinLength,
@@ -8,6 +9,7 @@ import {
 
 export class RegisterDto {
   @IsEmail()
+  @IsOptional()
   email?: string;
 
   @IsNotEmpty()
@@ -18,6 +20,7 @@ export class RegisterDto {
 
   @IsString()
   @MinLength(3)
+  @IsOptional()
   username: string;
 
   @IsString()

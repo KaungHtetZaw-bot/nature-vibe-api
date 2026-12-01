@@ -53,7 +53,6 @@ export class AuthService {
     await this.otpService.generate(phone,OtpPurpose.members.PHONE_VERIFICATION);
 
 
-    // assignRole ensures the role row exists before connecting it.
     await this.userService.assignRole(user.id, DEFAULT_ROLE);
 
     return {
@@ -71,23 +70,22 @@ export class AuthService {
     // const email = dto?.email?.trim().toLowerCase();
     const phone = dto.phone.trim()
     const user = await this.userService.findByPhone(phone);
-
     if (!user || !user.password) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await argon2.verify(user.password, dto.password);
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
     if (!user.phoneVerifiedAt) {
-      throw new UnauthorizedException('Please verify your phone number first');
+      throw new UnauthorizedException(
+        'Please verify your phone number first',
+      );
+    }
+    const isPasswordValid = await argon2.verify(
+      user.password,
+      dto.password,
+    );
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
     }
 
     return this.generateTokens(user);
