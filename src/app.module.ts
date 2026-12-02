@@ -9,11 +9,35 @@ import { ServiceModule } from './modules/service/service/service.module.js';
 import { ServiceVariantModule } from './modules/service/service-variant/service-variant.module.js';
 import { SmsModule } from './sms/sms.module.js';
 import { OtpModule } from './otp/otp.module.js';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
+import { UploadModule } from './modules/upload/upload.module.js';
 
 @Module({
-  imports: [AuthModule, UserModule, ConfigModule.forRoot({
-    isGlobal: true
-  }), CategoryModule, ServiceModule, ServiceVariantModule, SmsModule, OtpModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true
+    }), 
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'uploads'),
+      serveRoot: '/uploads',
+      serveStaticOptions: {
+        // Defence in depth: uploaded bytes always match their stored extension,
+        // and nosniff stops browsers from second-guessing the content type.
+        setHeaders: (res) => {
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+        },
+      },
+    }),
+    AuthModule, 
+    UserModule, 
+    CategoryModule, 
+    ServiceModule, 
+    ServiceVariantModule, 
+    SmsModule, 
+    OtpModule, 
+    UploadModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

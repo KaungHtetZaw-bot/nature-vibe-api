@@ -4,7 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUrl,
+  Matches,
 } from 'class-validator';
 
 export class CreateCategoryDto {
@@ -17,7 +17,8 @@ export class CreateCategoryDto {
   description?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
+  @Matches(/^\/uploads\/images\/categories\/[a-f0-9-]+\.(jpg|jpeg|png|webp)$/i)
   imageUrl?: string;
 
   @IsOptional()

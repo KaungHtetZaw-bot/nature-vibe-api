@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Matches,
   Min,
 } from 'class-validator';
 
@@ -21,6 +22,9 @@ export class CreateServiceVariantDto {
 
   @IsOptional()
   @IsString()
+  @Matches(
+    /^\/uploads\/images\/service-variants\/[a-f0-9-]+\.(jpg|jpeg|png|webp)$/i,
+  )
   imageUrl?: string;
 
   @IsOptional()

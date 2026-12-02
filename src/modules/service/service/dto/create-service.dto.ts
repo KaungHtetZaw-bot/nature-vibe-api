@@ -5,7 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUrl,
+  Matches,
   Min,
 } from "class-validator";
 
@@ -23,7 +23,8 @@ export class CreateServiceDto {
   description?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
+  @Matches(/^\/uploads\/images\/services\/[a-f0-9-]+\.(jpg|jpeg|png|webp)$/i)
   imageUrl?: string;
 
   @Type(() => Number)
