@@ -4,6 +4,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsOptional,
+  IsPositive,
   IsString,
   Matches,
   Min,
@@ -31,6 +32,12 @@ export class CreateServiceDto {
   @IsInt()
   @Min(0)
   basePrice: number;
+
+  /** Base duration when the service is booked without a variant. */
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  durationMinutes: number;
 
   @IsOptional()
   @Type(() => Boolean)

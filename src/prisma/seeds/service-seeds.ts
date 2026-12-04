@@ -7,6 +7,7 @@ const nailServiceTemplates = [
       "Nail trimming, shaping, cuticle care, hand massage, and regular polish.",
     imageUrl: "/uploads/services/classic-manicure.png",
     basePrice: 12000,
+    durationMinutes: 35,
     isActive: true,
   },
   {
@@ -15,6 +16,7 @@ const nailServiceTemplates = [
       "Nail shaping, cuticle care, and UV-cured long-wear gel polish.",
     imageUrl: "/uploads/services/gel-manicure.png",
     basePrice: 20000,
+    durationMinutes: 45,
     isActive: true,
   },
   {
@@ -23,6 +25,7 @@ const nailServiceTemplates = [
       "Warm foot soak, callus removal, sugar scrub exfoliation, massage, and polish.",
     imageUrl: "/uploads/services/spa-pedicure.png",
     basePrice: 25000,
+    durationMinutes: 50,
     isActive: true,
   },
   {
@@ -31,6 +34,7 @@ const nailServiceTemplates = [
       "Complete pedicure finished with chip-resistant UV gel color.",
     imageUrl: null,
     basePrice: 28000,
+    durationMinutes: 55,
     isActive: true,
   },
   {
@@ -39,6 +43,7 @@ const nailServiceTemplates = [
       "Custom-length acrylic nail extensions with shaping and single-color finish.",
     imageUrl: "/uploads/services/acrylic-full-set.png",
     basePrice: 40000,
+    durationMinutes: 75,
     isActive: true,
   },
   {
@@ -47,6 +52,7 @@ const nailServiceTemplates = [
       "Maintenance fill for grown-out acrylic extensions, reshaping, and fresh color.",
     imageUrl: null,
     basePrice: 25000,
+    durationMinutes: 50,
     isActive: true,
   },
   {
@@ -55,6 +61,7 @@ const nailServiceTemplates = [
       "Lightweight full-cover soft gel tips sculpted for a natural look.",
     imageUrl: "/uploads/services/gel-x-extensions.png",
     basePrice: 45000,
+    durationMinutes: 60,
     isActive: true,
   },
   {
@@ -63,6 +70,7 @@ const nailServiceTemplates = [
       "Strengthening builder-in-a-bottle overlay to protect and grow natural nails.",
     imageUrl: null,
     basePrice: 30000,
+    durationMinutes: 50,
     isActive: true,
   },
   {
@@ -71,6 +79,7 @@ const nailServiceTemplates = [
       "Hand-painted designs, chrome, ombre, or rhinestone accents.",
     imageUrl: "/uploads/services/custom-nail-art.png",
     basePrice: 15000,
+    durationMinutes: 30,
     isActive: true,
   },
   {
@@ -79,6 +88,7 @@ const nailServiceTemplates = [
       "Gentle soak-off removal followed by nail buffing and cuticle oil.",
     imageUrl: null,
     basePrice: 8000,
+    durationMinutes: 25,
     isActive: true,
   },
 ];

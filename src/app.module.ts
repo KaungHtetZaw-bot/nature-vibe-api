@@ -12,6 +12,8 @@ import { OtpModule } from './otp/otp.module.js';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { UploadModule } from './modules/upload/upload.module.js';
+import { BookingModule } from './modules/booking/booking.module.js';
+
 
 @Module({
   imports: [
@@ -36,7 +38,7 @@ import { UploadModule } from './modules/upload/upload.module.js';
     ServiceVariantModule, 
     SmsModule, 
     OtpModule, 
-    UploadModule,
+    UploadModule, BookingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -74,6 +74,7 @@ model Service {
   description String?
   imageUrl    String?
   basePrice   Int
+  durationMinutes Int   @default(30)
   isActive    Boolean   @default(true)
 
   category    Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -104,3 +105,70 @@ model ServiceVariant {
   @@index([serviceId])
 }
 
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Booking {
+  id                   Int           @id @default(autoincrement())
+  bookingCode          String        @unique
+
+  customerId           Int
+  staffId              Int
+
+  startAt              DateTime
+  endAt                DateTime
+
+  totalPrice           Int
+  totalDurationMinutes Int
+
+  status               BookingStatus @default(PENDING)
+  notes                String?
+
+  customer             User          @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  staff                User          @relation("StaffBookings", fields: [staffId], references: [id], onDelete: Restrict)
+
+  items                BookingItem[]
+
+  createdAt            DateTime      @default(now()) @onCreate(now())
+  updatedAt            temporal.UpdatedAt
+
+  @@index([customerId, createdAt])
+  @@index([staffId, startAt])
+  @@index([startAt, endAt])
+  @@index([status])
+}
+
+model BookingItem {
+  id              Int             @id @default(autoincrement())
+
+  bookingId       Int
+  serviceId       Int
+  variantId       Int?
+
+  position        Int
+
+  serviceName     String
+  variantName     String?
+
+  unitPrice       Int
+  durationMinutes Int
+
+  startAt         DateTime
+  endAt           DateTime
+
+  booking         Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  service         Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  variant         ServiceVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  createdAt       DateTime        @default(now()) @onCreate(now())
+
+  @@unique([bookingId, position])
+  @@index([bookingId])
+  @@index([serviceId])
+  @@index([variantId])
+}
