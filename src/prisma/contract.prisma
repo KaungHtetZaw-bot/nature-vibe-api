@@ -34,6 +34,8 @@ model User {
   password        String?
   refreshToken    String?
   roles           Role[]
+  notifications Notification[]
+  deviceTokens  DeviceToken[]
   createdAt       DateTime           @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
 }
@@ -171,4 +173,51 @@ model BookingItem {
   @@index([bookingId])
   @@index([serviceId])
   @@index([variantId])
+}
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  BOOKING_COMPLETED
+  BOOKING_REMINDER
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime         @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
+}
+
+enum NotificationPlatform {
+  IOS
+  ANDROID
+}
+
+model DeviceToken {
+  id        Int                  @id @default(autoincrement())
+  userId    Int
+  token     String               @unique
+  platform  NotificationPlatform
+  isActive  Boolean              @default(true)
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime             @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([userId])
 }

@@ -52,10 +52,11 @@ export class BookingController {
   @Patch(':id/status')
   @Roles('staff', 'admin')
   updateStatus(
+    @Req() req: BookingRequest,
     @Param('id', ParseIntPipe) id: number,
     @Body() updateBookingDto: UpdateBookingDto,
   ) {
-    return this.bookingService.updateStatus(id, updateBookingDto);
+    return this.bookingService.updateStatus(id, updateBookingDto, req.user);
   }
 
   @Post(':id/cancel')

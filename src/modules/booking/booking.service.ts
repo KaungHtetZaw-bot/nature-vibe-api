@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
@@ -10,8 +11,14 @@ import { randomBytes } from 'node:crypto';
 import { db } from '../../prisma/db.js';
 import type { AuthenticatedUser } from '../../auth/strategies/jwt/jwt.strategy.js';
 import {
+  type CreateNotificationInput,
+  type NotificationData,
+  NotificationService,
+} from '../notification/notification.service.js';
+import {
   ACTIVE_BOOKING_STATUSES,
   BOOKING_STATUS_TRANSITIONS,
+  type BookingStatusValue,
 } from './booking-status.js';
 import {
   CreateBookingDto,
@@ -32,8 +39,36 @@ interface PreparedItem {
   endAt: Date;
 }
 
+/** The booking fields the notification helpers need (subset of `loadBooking`). */
+interface BookingNotice {
+  id: number;
+  bookingCode: string;
+  startAt: Date;
+  status: BookingStatusValue;
+  customerId: number;
+  staffId: number;
+  customer: { name: string } | null;
+  items: Array<{ serviceName: string; variantName: string | null }>;
+}
+
+/** Booking events that raise notifications. */
+type BookingNoticeEvent = 'CREATED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+
+/** Status changes worth notifying about (NO_SHOW stays silent). */
+const STATUS_NOTICE_EVENT: Partial<
+  Record<BookingStatusValue, BookingNoticeEvent>
+> = {
+  CONFIRMED: 'CONFIRMED',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+};
+
 @Injectable()
 export class BookingService {
+  private readonly logger = new Logger(BookingService.name);
+
+  constructor(private readonly notificationService: NotificationService) {}
+
   async create(createBookingDto: CreateBookingDto, customerId: number) {
     const staff = await db.orm.public.User.whereUnique({
       id: createBookingDto.staffId,
@@ -97,7 +132,9 @@ export class BookingService {
       });
     });
 
-    return this.loadBooking(booking.id);
+    const created = await this.loadBooking(booking.id);
+    await this.notifyBookingEvent(created, 'CREATED', customerId);
+    return created;
   }
 
   async findAll(query: QueryBookingDto, user: AuthenticatedUser) {
@@ -139,7 +176,11 @@ export class BookingService {
     return booking;
   }
 
-  async updateStatus(id: number, dto: UpdateBookingDto) {
+  async updateStatus(
+    id: number,
+    dto: UpdateBookingDto,
+    user: AuthenticatedUser,
+  ) {
     await db.transaction(async (tx) => {
       const booking = await tx.orm.public.Booking.where({ id })
         .forNoKeyUpdate()
@@ -158,7 +199,12 @@ export class BookingService {
       await tx.orm.public.Booking.where({ id }).update({ status: dto.status });
     });
 
-    return this.loadBooking(id);
+    const booking = await this.loadBooking(id);
+    const event = STATUS_NOTICE_EVENT[dto.status];
+    if (event) {
+      await this.notifyBookingEvent(booking, event, user.userId);
+    }
+    return booking;
   }
 
   async cancel(id: number, user: AuthenticatedUser) {
@@ -182,7 +228,9 @@ export class BookingService {
       });
     });
 
-    return this.loadBooking(id);
+    const booking = await this.loadBooking(id);
+    await this.notifyBookingEvent(booking, 'CANCELLED', user.userId);
+    return booking;
   }
 
   async remove(id: number) {
@@ -283,6 +331,104 @@ export class BookingService {
 
   private isStaffOrAdmin(user: AuthenticatedUser): boolean {
     return user.roles.includes('staff') || user.roles.includes('admin');
+  }
+
+  /**
+   * Notifies everyone interested in a booking event except the actor of the
+   * action (no redundant acknowledgements). Failures are logged and swallowed:
+   * notifications are best-effort and must never fail the booking operation.
+   */
+  private async notifyBookingEvent(
+    booking: BookingNotice,
+    event: BookingNoticeEvent,
+    actorUserId: number,
+  ): Promise<void> {
+    const when = this.formatNoticeDate(booking.startAt);
+    const customerName = booking.customer?.name ?? 'A customer';
+    const services = booking.items
+      .map((item) =>
+        item.variantName
+          ? `${item.serviceName} (${item.variantName})`
+          : item.serviceName,
+      )
+      .join(', ');
+    const data: NotificationData = {
+      bookingId: booking.id,
+      bookingCode: booking.bookingCode,
+      startAt: booking.startAt.toISOString(),
+      status: booking.status,
+    };
+
+    const notices: CreateNotificationInput[] = [];
+
+    if (event === 'CREATED' && booking.staffId !== actorUserId) {
+      notices.push({
+        userId: booking.staffId,
+        type: 'BOOKING_CREATED',
+        title: 'New booking',
+        body: `${customerName} booked ${services} on ${when}`,
+        data,
+      });
+    }
+    if (event === 'CONFIRMED' && booking.customerId !== actorUserId) {
+      notices.push({
+        userId: booking.customerId,
+        type: 'BOOKING_CONFIRMED',
+        title: 'Booking confirmed',
+        body: `Your booking ${booking.bookingCode} on ${when} is confirmed`,
+        data,
+      });
+    }
+    if (event === 'COMPLETED' && booking.customerId !== actorUserId) {
+      notices.push({
+        userId: booking.customerId,
+        type: 'BOOKING_COMPLETED',
+        title: 'Booking completed',
+        body: `Your booking ${booking.bookingCode} is complete — thank you!`,
+        data,
+      });
+    }
+    if (event === 'CANCELLED') {
+      if (booking.customerId !== actorUserId) {
+        notices.push({
+          userId: booking.customerId,
+          type: 'BOOKING_CANCELLED',
+          title: 'Booking cancelled',
+          body: `Your booking ${booking.bookingCode} on ${when} has been cancelled`,
+          data,
+        });
+      }
+      if (booking.staffId !== actorUserId) {
+        notices.push({
+          userId: booking.staffId,
+          type: 'BOOKING_CANCELLED',
+          title: 'Booking cancelled',
+          body: `Booking ${booking.bookingCode} on ${when} was cancelled — the slot is free again`,
+          data,
+        });
+      }
+    }
+
+    for (const notice of notices) {
+      try {
+        await this.notificationService.create(notice);
+      } catch (error) {
+        this.logger.warn(
+          `Skipped notification ${notice.type} for user ${notice.userId}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
+  }
+
+  private formatNoticeDate(date: Date): string {
+    return date.toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   private assertCanAccess(

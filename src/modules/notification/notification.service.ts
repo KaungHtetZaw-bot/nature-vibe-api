@@ -1,0 +1,241 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { and } from '@prisma/orm-postgres/orm-client';
+import { db } from '../../prisma/db.js';
+import type { AuthenticatedUser } from '../../auth/strategies/jwt/jwt.strategy.js';
+import { QueryNotificationDto } from './dto/query-notification.dto.js';
+import { RegisterDeviceDto } from './dto/register-device.dto.js';
+import { FcmProvider } from './providers/fcm.provider.js';
+
+/** Every value the `Notification.type` column accepts (contract valueSet `NotificationType`). */
+export type NotificationTypeValue =
+  | 'BOOKING_CREATED'
+  | 'BOOKING_CONFIRMED'
+  | 'BOOKING_CANCELLED'
+  | 'BOOKING_COMPLETED'
+  | 'BOOKING_REMINDER';
+
+/** JSON payload stored in `Notification.data` — enough for the client to deep-link. */
+export type NotificationData = Record<string, string | number | boolean | null>;
+
+export interface CreateNotificationInput {
+  userId: number;
+  type: NotificationTypeValue;
+  title: string;
+  body: string;
+  data?: NotificationData;
+}
+
+@Injectable()
+export class NotificationService {
+  private readonly logger = new Logger(NotificationService.name);
+
+  constructor(private readonly fcm: FcmProvider) {}
+
+  async registerDevice(userId: number, dto: RegisterDeviceDto) {
+    // Upsert on the token's unique constraint — `conflictOn` defaults to the
+    // primary key, which the create branch does not supply.
+    return db.orm.public.DeviceToken.upsert({
+      create: {
+        userId,
+        token: dto.token,
+        platform: dto.platform,
+        isActive: true,
+      },
+      update: {
+        userId,
+        platform: dto.platform,
+        isActive: true,
+      },
+      conflictOn: { token: dto.token },
+    });
+  }
+
+  async create(input: CreateNotificationInput) {
+    const notification = await db.orm.public.Notification.create({
+      userId: input.userId,
+      type: input.type,
+      title: input.title,
+      body: input.body,
+      data: input.data ?? null,
+    });
+
+    // Push is best-effort and must never delay or fail the caller, so it
+    // runs detached (all failures are caught inside `pushToDevices`).
+    void this.pushToDevices(input, notification.id);
+
+    return notification;
+  }
+
+  /**
+   * Fans the notification out to every active device of the recipient.
+   * Tokens FCM rejects as dead are deactivated so they stop costing sends.
+   */
+  private async pushToDevices(
+    input: CreateNotificationInput,
+    notificationId: number,
+  ): Promise<void> {
+    try {
+      const devices = await db.orm.public.DeviceToken.where((device) =>
+        and(device.userId.eq(input.userId), device.isActive.eq(true)),
+      ).all();
+      if (devices.length === 0) {
+        return;
+      }
+
+      const data = this.buildPushData(input, notificationId);
+      await Promise.all(
+        devices.map(async (device) => {
+          const result = await this.fcm.sendToDevice({
+            token: device.token,
+            title: input.title,
+            body: input.body,
+            data,
+          });
+
+          if (result.status === 'invalid-token') {
+            await db.orm.public.DeviceToken.where({ token: device.token })
+              .update({ isActive: false });
+            this.logger.log(
+              `Deactivated stale device token for user ${input.userId}`,
+            );
+          } else if (result.status === 'failed') {
+            this.logger.warn(
+              `Push to user ${input.userId} failed: ${result.error}`,
+            );
+          }
+        }),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Push fan-out failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+
+  /** FCM data payloads are string-only; `type` + row id let the client route taps. */
+  private buildPushData(
+    input: CreateNotificationInput,
+    notificationId: number,
+  ): Record<string, string> {
+    const data: Record<string, string> = {
+      type: input.type,
+      notificationId: String(notificationId),
+    };
+    for (const [key, value] of Object.entries(input.data ?? {})) {
+      if (value !== null) {
+        data[key] = String(value);
+      }
+    }
+    return data;
+  }
+
+  /** Paginated inbox of the caller's own notifications, newest first. */
+  async findAll(query: QueryNotificationDto, user: AuthenticatedUser) {
+    const { page, limit, isRead } = query;
+
+    let notifications = db.orm.public.Notification.where(
+      (notification) => notification.userId.eq(user.userId),
+    );
+    if (isRead !== undefined) {
+      notifications = notifications.where(
+        (notification) => notification.isRead.eq(isRead),
+      );
+    }
+
+    const [items, totals] = await Promise.all([
+      notifications
+        .orderBy([
+          (notification) => notification.createdAt.desc(),
+          (notification) => notification.id.desc(),
+        ])
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .all(),
+      notifications.aggregate((aggregate) => ({ total: aggregate.count() })),
+    ]);
+
+    return {
+      items,
+      meta: {
+        page,
+        limit,
+        total: totals.total,
+        totalPages: Math.ceil(totals.total / limit),
+      },
+    };
+  }
+
+  async unreadCount(user: AuthenticatedUser) {
+    const totals = await db.orm.public.Notification.where((notification) =>
+      and(
+        notification.userId.eq(user.userId),
+        notification.isRead.eq(false),
+      ),
+    ).aggregate((aggregate) => ({ count: aggregate.count() }));
+
+    return { count: totals.count };
+  }
+
+  /** Marks one own notification as read; `readAt` is kept if it was already read. */
+  async markRead(id: number, user: AuthenticatedUser) {
+    const notification = await db.orm.public.Notification.where({
+      id,
+      userId: user.userId,
+    }).first();
+    if (!notification) {
+      throw new NotFoundException('Notification not found');
+    }
+    if (notification.isRead) {
+      return notification;
+    }
+
+    const updated = await db.orm.public.Notification.where({
+      id,
+      userId: user.userId,
+    }).update({ isRead: true, readAt: new Date() });
+
+    return updated ?? notification;
+  }
+
+  async markAllRead(user: AuthenticatedUser) {
+    const updated = await db.orm.public.Notification.where(
+      (notification) =>
+        and(
+          notification.userId.eq(user.userId),
+          notification.isRead.eq(false),
+        ),
+    ).updateAndCount({ isRead: true, readAt: new Date() });
+
+    return { updated };
+  }
+
+  async remove(id: number, user: AuthenticatedUser) {
+    const notification = await db.orm.public.Notification.where({
+      id,
+      userId: user.userId,
+    }).first();
+    if (!notification) {
+      throw new NotFoundException('Notification not found');
+    }
+
+    await db.orm.public.Notification.where({
+      id,
+      userId: user.userId,
+    }).delete();
+
+    return notification;
+  }
+
+  async unregisterDevice(userId: number, token: string) {
+    return await db.orm.public.DeviceToken
+      .where({
+        userId,
+        token,
+      })
+      .update({
+        isActive: false,
+      });
+  }
+}
