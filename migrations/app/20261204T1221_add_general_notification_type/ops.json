@@ -1,0 +1,99 @@
+[
+  {
+    "id": "dropCheckConstraint.Notification.Notification_type_check_4328969e",
+    "label": "Drop check constraint \"Notification_type_check_4328969e\" on \"Notification\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Notification_type_check_4328969e",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Notification_type_check_4328969e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_4328969e",
+          "public",
+          "\"public\".\"Notification\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"Notification_type_check_4328969e\" on \"Notification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"Notification_type_check_4328969e\"",
+        "sql": "ALTER TABLE \"public\".\"Notification\" DROP CONSTRAINT \"Notification_type_check_4328969e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"Notification_type_check_4328969e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_4328969e",
+          "public",
+          "\"public\".\"Notification\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Notification_type_check_4328969e\" on \"Notification\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Notification.Notification_type_check_7393b0f4",
+    "label": "Add check constraint \"Notification_type_check_7393b0f4\" on \"Notification\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Notification_type_check_7393b0f4",
+        "table": "Notification"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Notification_type_check_7393b0f4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Notification_type_check_7393b0f4",
+          "public",
+          "\"public\".\"Notification\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Notification_type_check_7393b0f4\" on \"Notification\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Notification_type_check_7393b0f4\"",
+        "sql": "ALTER TABLE \"public\".\"Notification\" ADD CONSTRAINT \"Notification_type_check_7393b0f4\" CHECK (\"type\" IN ('BOOKING_CREATED', 'BOOKING_CONFIRMED', 'BOOKING_CANCELLED', 'BOOKING_COMPLETED', 'BOOKING_REMINDER', 'GENERAL'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Notification_type_check_7393b0f4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Notification_type_check_7393b0f4",
+          "public",
+          "\"public\".\"Notification\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

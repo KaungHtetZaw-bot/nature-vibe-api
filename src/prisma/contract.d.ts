@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'b3836b47d124d2adbcf72c2ac7f0a121fa6e3dfb6f2e83f498947ee3083d4897'>;
+  StorageHashBase<'b2e31e148e14a7ea8b5d84a0e7ad7cda0355da28b473dca66f44e9452e7ed61a'>;
 export type ExecutionHash =
   ExecutionHashBase<'4ad6f7fbce18d807e7e61ab1ddf97696910edc55dd216041fdbe18634ddf5e4e'>;
 export type ProfileHash =
@@ -292,13 +292,15 @@ type FieldTypeOverrides = {
             | 'BOOKING_CONFIRMED'
             | 'BOOKING_CANCELLED'
             | 'BOOKING_COMPLETED'
-            | 'BOOKING_REMINDER';
+            | 'BOOKING_REMINDER'
+            | 'GENERAL';
           readonly input:
             | 'BOOKING_CREATED'
             | 'BOOKING_CONFIRMED'
             | 'BOOKING_CANCELLED'
             | 'BOOKING_COMPLETED'
-            | 'BOOKING_REMINDER';
+            | 'BOOKING_REMINDER'
+            | 'GENERAL';
         };
       };
       readonly OtpChallenge: {
@@ -344,13 +346,15 @@ type ColumnTypeOverrides = {
           | 'BOOKING_CONFIRMED'
           | 'BOOKING_CANCELLED'
           | 'BOOKING_COMPLETED'
-          | 'BOOKING_REMINDER';
+          | 'BOOKING_REMINDER'
+          | 'GENERAL';
         readonly input:
           | 'BOOKING_CREATED'
           | 'BOOKING_CONFIRMED'
           | 'BOOKING_CANCELLED'
           | 'BOOKING_COMPLETED'
-          | 'BOOKING_REMINDER';
+          | 'BOOKING_REMINDER'
+          | 'GENERAL';
       };
     };
     readonly OtpChallenge: {
@@ -1609,6 +1613,7 @@ type ContractBase = Omit<
                 'BOOKING_CANCELLED',
                 'BOOKING_COMPLETED',
                 'BOOKING_REMINDER',
+                'GENERAL',
               ];
             };
             readonly OtpPurpose: {
@@ -2596,6 +2601,7 @@ type ContractBase = Omit<
               { readonly name: 'BOOKING_CANCELLED'; readonly value: 'BOOKING_CANCELLED' },
               { readonly name: 'BOOKING_COMPLETED'; readonly value: 'BOOKING_COMPLETED' },
               { readonly name: 'BOOKING_REMINDER'; readonly value: 'BOOKING_REMINDER' },
+              { readonly name: 'GENERAL'; readonly value: 'GENERAL' },
             ];
           };
           readonly OtpPurpose: {
@@ -2625,6 +2631,7 @@ type ContractBase = Omit<
             { readonly name: 'BOOKING_CANCELLED'; readonly value: 'BOOKING_CANCELLED' },
             { readonly name: 'BOOKING_COMPLETED'; readonly value: 'BOOKING_COMPLETED' },
             { readonly name: 'BOOKING_REMINDER'; readonly value: 'BOOKING_REMINDER' },
+            { readonly name: 'GENERAL'; readonly value: 'GENERAL' },
           ];
           readonly OtpPurpose: readonly [
             { readonly name: 'PHONE_VERIFICATION'; readonly value: 'PHONE_VERIFICATION' },

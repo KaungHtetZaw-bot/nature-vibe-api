@@ -4,7 +4,8 @@ import { db } from '../../prisma/db.js';
 import type { AuthenticatedUser } from '../../auth/strategies/jwt/jwt.strategy.js';
 import { QueryNotificationDto } from './dto/query-notification.dto.js';
 import { RegisterDeviceDto } from './dto/register-device.dto.js';
-import { FcmProvider } from './providers/fcm.provider.js';
+import { SendPushDto } from './dto/send-push.dto.js';
+import { ExpoPushProvider } from './providers/expo-push.provider.js';
 
 /** Every value the `Notification.type` column accepts (contract valueSet `NotificationType`). */
 export type NotificationTypeValue =
@@ -12,7 +13,8 @@ export type NotificationTypeValue =
   | 'BOOKING_CONFIRMED'
   | 'BOOKING_CANCELLED'
   | 'BOOKING_COMPLETED'
-  | 'BOOKING_REMINDER';
+  | 'BOOKING_REMINDER'
+  | 'GENERAL';
 
 /** JSON payload stored in `Notification.data` — enough for the client to deep-link. */
 export type NotificationData = Record<string, string | number | boolean | null>;
@@ -29,7 +31,7 @@ export interface CreateNotificationInput {
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
 
-  constructor(private readonly fcm: FcmProvider) {}
+  constructor(private readonly expoPushProvider: ExpoPushProvider) {}
 
   async registerDevice(userId: number, dto: RegisterDeviceDto) {
     // Upsert on the token's unique constraint — `conflictOn` defaults to the
@@ -68,7 +70,7 @@ export class NotificationService {
 
   /**
    * Fans the notification out to every active device of the recipient.
-   * Tokens FCM rejects as dead are deactivated so they stop costing sends.
+   * Tokens Expo rejects as dead are deactivated so they stop costing sends.
    */
   private async pushToDevices(
     input: CreateNotificationInput,
@@ -85,8 +87,7 @@ export class NotificationService {
       const data = this.buildPushData(input, notificationId);
       await Promise.all(
         devices.map(async (device) => {
-          const result = await this.fcm.sendToDevice({
-            token: device.token,
+          const result = await this.expoPushProvider.sendToDevice(device.token, {
             title: input.title,
             body: input.body,
             data,
@@ -95,7 +96,7 @@ export class NotificationService {
           if (result.status === 'invalid-token') {
             await db.orm.public.DeviceToken.where({ token: device.token })
               .update({ isActive: false });
-            this.logger.log(
+            this.logger.warn(
               `Deactivated stale device token for user ${input.userId}`,
             );
           } else if (result.status === 'failed') {
@@ -114,7 +115,7 @@ export class NotificationService {
     }
   }
 
-  /** FCM data payloads are string-only; `type` + row id let the client route taps. */
+  /** Push data payload; `type` + row id let the client route taps. */
   private buildPushData(
     input: CreateNotificationInput,
     notificationId: number,
@@ -237,5 +238,45 @@ export class NotificationService {
       .update({
         isActive: false,
       });
+  }
+
+  /**
+   * Generic push: raises a GENERAL in-app notification for the recipient and
+   * fans out to their devices through the same detached path as booking events.
+   */
+  async sendPush(dto: SendPushDto) {
+    const user = await db.orm.public.User.whereUnique({ id: dto.userId })
+      .first();
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return this.create({
+      userId: dto.userId,
+      type: 'GENERAL',
+      title: dto.title,
+      body: dto.body,
+      data: dto.data,
+    });
+  }
+
+  async testPushNotification(userId: number, token: string) {
+    // Only allow testing against a device the caller registered, so the
+    // endpoint can't be used to push-spam arbitrary tokens.
+    const device = await db.orm.public.DeviceToken.where({
+      userId,
+      token,
+    }).first();
+    if (!device) {
+      throw new NotFoundException('Device not found');
+    }
+
+    return this.expoPushProvider.sendToDevice(token, {
+      title: 'VELORA',
+      body: 'Your notification system is working!',
+      data: {
+        screen: 'Notifications',
+      },
+    });
   }
 }

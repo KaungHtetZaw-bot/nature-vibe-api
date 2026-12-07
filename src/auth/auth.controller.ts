@@ -8,7 +8,6 @@ import { JwtAuthGuard } from './guards/jwt-auth/jwt-auth.guard.js';
 import { RefreshTokenGuard } from './guards/jwt-auth/refresh-token.guard.js';
 import { OtpService } from '../otp/otp.service.js';
 import { RequestOtpDto } from '../otp/dto/request-otp.dto.js';
-import { OtpPurpose } from '../otp/otp-purpose.enum.js';
 import { VerifyOtpDto } from '../otp/dto/verify-otp.dto.js';
 import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
@@ -40,7 +39,7 @@ export class AuthController {
 
   @Post('phone/request-otp')
   requestOtp(@Body() dto: RequestOtpDto) {
-    return this.otpService.generate(dto.phone,OtpPurpose.PHONE_VERIFICATION);
+    return this.authService.requestPhoneVerification(dto.phone);
   }
 
   @Post('phone/verify-otp')

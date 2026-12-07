@@ -44,16 +44,23 @@ export class AuthService {
     }
 
     const hashedPassword = await argon2.hash(dto.password);
+    const username = dto?.username?.trim() ?? dto.name.trim().toLowerCase().replace(/\s+/g, '');
 
     const user = await this.userService.create({
       email,
       phone,
-      username: dto.username.trim(),
+      username,
       name: dto.name.trim(),
       password: hashedPassword,
     });
-    await this.otpService.generate(phone,OtpPurpose.members.PHONE_VERIFICATION);
-
+    try {
+      await this.otpService.generate(phone, OtpPurpose.members.PHONE_VERIFICATION);
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) {
+        throw error;
+      }
+      // Cooldown hit: a valid code is already on its way for this phone.
+    }
 
     await this.userService.assignRole(user.id, DEFAULT_ROLE);
 
@@ -128,6 +135,39 @@ export class AuthService {
       throw new UnauthorizedException('Phone verification failed');
     }
     return this.generateTokens(updatedUser);
+  }
+
+  /**
+   * Sends the phone-verification OTP (POST /auth/phone/request-otp).
+   *
+   * Registration has usually just sent the same code, so a resend that lands
+   * inside the 60s cooldown is answered with success instead of an error — the
+   * code already on its way is still valid. The response is identical whether
+   * or not a code was actually sent, so the endpoint cannot be used to probe
+   * which phone numbers have unverified accounts.
+   */
+  async requestPhoneVerification(phoneRaw: string) {
+    const phone = phoneRaw.trim();
+    const user = await this.userService.findByPhone(phone);
+
+    if (user && !user.phoneVerifiedAt) {
+      try {
+        await this.otpService.generate(
+          phone,
+          OtpPurpose.members.PHONE_VERIFICATION,
+        );
+      } catch (error) {
+        if (!(error instanceof BadRequestException)) {
+          throw error;
+        }
+        // Cooldown: a valid code was already sent within the last minute.
+      }
+    }
+
+    return {
+      message:
+        'If an account with that phone number needs verification, a verification code has been sent.',
+    };
   }
 
   /**

@@ -181,6 +181,7 @@ enum NotificationType {
   BOOKING_CANCELLED
   BOOKING_COMPLETED
   BOOKING_REMINDER
+  GENERAL
 }
 
 model Notification {
