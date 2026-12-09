@@ -1,5 +1,12 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { db } from '../prisma/db.js';
+import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 
 export interface CreateUserData {
   email?: string;
@@ -20,11 +27,172 @@ export class UserService {
   async findById(id: number) {
     return db.orm.public.User.whereUnique({ id })
       .include('roles', (roles) => roles.select('name'))
+      .include('customerProfile')
+      .include('stylistProfile')
+      .include('staffProfile')
+      .include('adminProfile')
       .first();
   }
 
   async updateRefreshToken(id: number, refreshToken: string | null) {
     return db.orm.public.User.where({ id }).update({ refreshToken });
+  }
+
+  /**
+   * GET /users/me — the signed-in user with credentials stripped, roles read
+   * fresh from the database, and the profile rows those roles call for:
+   * admin → AdminProfile, staff → StaffProfile + StylistProfile, customer →
+   * CustomerProfile. Several roles at once simply contribute several entries.
+   */
+  async getMe(userId: number) {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const roleNames = user.roles.map((role) => role.name);
+    const {
+      password: _password,
+      refreshToken: _refreshToken,
+      roles: _roles,
+      adminProfile,
+      staffProfile,
+      stylistProfile,
+      customerProfile,
+      ...basic
+    } = user;
+
+    return {
+      ...basic,
+      roles: roleNames,
+      profiles: {
+        ...(roleNames.includes('admin') ? { admin: adminProfile } : {}),
+        ...(roleNames.includes('staff')
+          ? { staff: staffProfile, stylist: stylistProfile }
+          : {}),
+        ...(roleNames.includes('customer') ? { customer: customerProfile } : {}),
+      },
+    };
+  }
+
+  /**
+   * PATCH /users/me/profile — upserts the profile row(s) the caller's roles
+   * own, applying only the fields that belong to each row: admin →
+   * AdminProfile, staff → StaffProfile + StylistProfile, customer →
+   * CustomerProfile. Returns the same shape as `getMe`.
+   */
+  async updateMeProfile(userId: number, dto: UpdateProfileDto) {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const roleNames = user.roles.map((role) => role.name);
+    const hasAdmin = roleNames.includes('admin');
+    const hasStaff = roleNames.includes('staff');
+    const hasCustomer = roleNames.includes('customer');
+
+    if (!hasAdmin && !hasStaff && !hasCustomer) {
+      throw new ForbiddenException('Your account has no profile to update');
+    }
+
+    // The ValidationPipe's `whitelist` leaves every known key on the DTO,
+    // undefined and all, so "provided" means "actually present in the body".
+    const provided = Object.keys(dto).filter(
+      (key) => dto[key as keyof UpdateProfileDto] !== undefined,
+    );
+    if (provided.length === 0) {
+      throw new BadRequestException('No profile fields provided');
+    }
+
+    // Only the fields each row actually has; the rest are ignored, so one
+    // DTO can serve every role.
+    const adminData = hasAdmin
+      ? {
+          ...(dto.position !== undefined ? { position: dto.position } : {}),
+          ...(dto.department !== undefined ? { department: dto.department } : {}),
+          ...(dto.hireDate === undefined
+            ? {}
+            : { hireDate: dto.hireDate === null ? null : new Date(dto.hireDate) }),
+        }
+      : {};
+    const staffData = hasStaff
+      ? {
+          ...(dto.position !== undefined ? { position: dto.position } : {}),
+          ...(dto.department !== undefined ? { department: dto.department } : {}),
+          ...(dto.hireDate === undefined
+            ? {}
+            : { hireDate: dto.hireDate === null ? null : new Date(dto.hireDate) }),
+        }
+      : {};
+    const stylistData = hasStaff
+      ? {
+          ...(dto.bio !== undefined ? { bio: dto.bio } : {}),
+          ...(dto.experienceYears !== undefined
+            ? { experienceYears: dto.experienceYears }
+            : {}),
+          ...(dto.specialization !== undefined
+            ? { specialization: dto.specialization }
+            : {}),
+          ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
+          ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
+        }
+      : {};
+    const customerData = hasCustomer
+      ? {
+          ...(dto.dateOfBirth === undefined
+            ? {}
+            : {
+                dateOfBirth:
+                  dto.dateOfBirth === null ? null : new Date(dto.dateOfBirth),
+              }),
+          ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
+          ...(dto.address !== undefined ? { address: dto.address } : {}),
+          ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
+        }
+      : {};
+
+    const nothingApplied = [adminData, staffData, stylistData, customerData].every(
+      (data) => Object.keys(data).length === 0,
+    );
+    if (nothingApplied) {
+      throw new BadRequestException(
+        `None of these fields apply to your profile: ${provided.join(', ')}`,
+      );
+    }
+
+    if (hasAdmin) {
+      await db.orm.public.AdminProfile.upsert({
+        create: { userId, ...adminData },
+        update: adminData,
+        conflictOn: { userId },
+      });
+    }
+
+    if (hasStaff) {
+      await db.orm.public.StaffProfile.upsert({
+        create: { userId, ...staffData },
+        update: staffData,
+        conflictOn: { userId },
+      });
+      await db.orm.public.StylistProfile.upsert({
+        create: { userId, ...stylistData },
+        update: stylistData,
+        conflictOn: { userId },
+      });
+    }
+
+    if (hasCustomer) {
+      await db.orm.public.CustomerProfile.upsert({
+        create: { userId, ...customerData },
+        update: customerData,
+        conflictOn: { userId },
+      });
+    }
+
+    return this.getMe(userId);
   }
 
   async create(data: CreateUserData) {
@@ -74,5 +242,25 @@ export class UserService {
       roles: user.roles.map((role) => role.name),
       createdAt: user.createdAt,
     }));
+  }
+
+  /**
+   * The stylists a customer can book — anyone carrying the staff or admin
+   * role, which is exactly the set `BookingService.create` will accept for
+   * `staffId`. Open to any signed-in user, so the projection is deliberately
+   * narrow: id and name are all the booking screen needs.
+   */
+  async listStaff() {
+    const users = await db.orm.public.User.include('roles', (roles) =>
+      roles.select('name'),
+    ).all();
+
+    return users
+      .filter((user) =>
+        user.roles.some(
+          (role) => role.name === 'staff' || role.name === 'admin',
+        ),
+      )
+      .map((user) => ({ id: user.id, name: user.name }));
   }
 }

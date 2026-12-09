@@ -1,0 +1,598 @@
+[
+  {
+    "id": "table.AdminProfile",
+    "label": "Create table \"AdminProfile\"",
+    "summary": "Creates table \"AdminProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AdminProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AdminProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AdminProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AdminProfile\"",
+        "sql": "CREATE TABLE \"public\".\"AdminProfile\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"department\" text,\n  \"hireDate\" timestamptz(3),\n  \"id\" SERIAL NOT NULL,\n  \"position\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AdminProfile\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminProfile\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AdminProfile\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.CustomerProfile",
+    "label": "Create table \"CustomerProfile\"",
+    "summary": "Creates table \"CustomerProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CustomerProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"CustomerProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CustomerProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"CustomerProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"CustomerProfile\"",
+        "sql": "CREATE TABLE \"public\".\"CustomerProfile\" (\n  \"address\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"dateOfBirth\" timestamptz(3),\n  \"gender\" text,\n  \"id\" SERIAL NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"CustomerProfile_gender_check_87efb9de\" CHECK (\"gender\" IN ('MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"CustomerProfile\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"CustomerProfile\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"CustomerProfile\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StaffProfile",
+    "label": "Create table \"StaffProfile\"",
+    "summary": "Creates table \"StaffProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StaffProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StaffProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StaffProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StaffProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StaffProfile\"",
+        "sql": "CREATE TABLE \"public\".\"StaffProfile\" (\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"department\" text,\n  \"hireDate\" timestamptz(3),\n  \"id\" SERIAL NOT NULL,\n  \"position\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StaffProfile\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"StaffProfile\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StaffProfile\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.StylistProfile",
+    "label": "Create table \"StylistProfile\"",
+    "summary": "Creates table \"StylistProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "StylistProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"StylistProfile\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"StylistProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"StylistProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"StylistProfile\"",
+        "sql": "CREATE TABLE \"public\".\"StylistProfile\" (\n  \"bio\" text,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"experienceYears\" int4 DEFAULT 0 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"isAvailable\" bool DEFAULT true NOT NULL,\n  \"specialization\" text[] DEFAULT '{}' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"StylistProfile_specialization_elem_not_null_0fa58c68\" CHECK (array_position(\"specialization\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"StylistProfile\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"StylistProfile\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"StylistProfile\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.AdminProfile.AdminProfile_userId_key",
+    "label": "Add unique constraint on \"AdminProfile\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "AdminProfile_userId_key",
+        "table": "AdminProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AdminProfile_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AdminProfile_userId_key",
+          "public",
+          "\"public\".\"AdminProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AdminProfile_userId_key\" on \"AdminProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"AdminProfile_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"AdminProfile\" ADD CONSTRAINT \"AdminProfile_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"AdminProfile_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "AdminProfile_userId_key",
+          "public",
+          "\"public\".\"AdminProfile\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.CustomerProfile.CustomerProfile_userId_key",
+    "label": "Add unique constraint on \"CustomerProfile\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "CustomerProfile_userId_key",
+        "table": "CustomerProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"CustomerProfile_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CustomerProfile_userId_key",
+          "public",
+          "\"public\".\"CustomerProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"CustomerProfile_userId_key\" on \"CustomerProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"CustomerProfile_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"CustomerProfile\" ADD CONSTRAINT \"CustomerProfile_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"CustomerProfile_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "CustomerProfile_userId_key",
+          "public",
+          "\"public\".\"CustomerProfile\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.StaffProfile.StaffProfile_userId_key",
+    "label": "Add unique constraint on \"StaffProfile\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "StaffProfile_userId_key",
+        "table": "StaffProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"StaffProfile_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StaffProfile_userId_key",
+          "public",
+          "\"public\".\"StaffProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"StaffProfile_userId_key\" on \"StaffProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"StaffProfile_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"StaffProfile\" ADD CONSTRAINT \"StaffProfile_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"StaffProfile_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "StaffProfile_userId_key",
+          "public",
+          "\"public\".\"StaffProfile\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.StylistProfile.StylistProfile_userId_key",
+    "label": "Add unique constraint on \"StylistProfile\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "StylistProfile_userId_key",
+        "table": "StylistProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"StylistProfile_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StylistProfile_userId_key",
+          "public",
+          "\"public\".\"StylistProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"StylistProfile_userId_key\" on \"StylistProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"StylistProfile_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"StylistProfile\" ADD CONSTRAINT \"StylistProfile_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"StylistProfile_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "StylistProfile_userId_key",
+          "public",
+          "\"public\".\"StylistProfile\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AdminProfile.AdminProfile_userId_fkey",
+    "label": "Add foreign key \"AdminProfile_userId_fkey\" on \"AdminProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AdminProfile_userId_fkey",
+        "table": "AdminProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AdminProfile_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AdminProfile_userId_fkey",
+          "public",
+          "\"public\".\"AdminProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AdminProfile_userId_fkey\" on \"AdminProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AdminProfile_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AdminProfile\"\nADD CONSTRAINT \"AdminProfile_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AdminProfile_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AdminProfile_userId_fkey",
+          "public",
+          "\"public\".\"AdminProfile\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CustomerProfile.CustomerProfile_userId_fkey",
+    "label": "Add foreign key \"CustomerProfile_userId_fkey\" on \"CustomerProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CustomerProfile_userId_fkey",
+        "table": "CustomerProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CustomerProfile_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CustomerProfile_userId_fkey",
+          "public",
+          "\"public\".\"CustomerProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"CustomerProfile_userId_fkey\" on \"CustomerProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CustomerProfile_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CustomerProfile\"\nADD CONSTRAINT \"CustomerProfile_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CustomerProfile_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "CustomerProfile_userId_fkey",
+          "public",
+          "\"public\".\"CustomerProfile\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StaffProfile.StaffProfile_userId_fkey",
+    "label": "Add foreign key \"StaffProfile_userId_fkey\" on \"StaffProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StaffProfile_userId_fkey",
+        "table": "StaffProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StaffProfile_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StaffProfile_userId_fkey",
+          "public",
+          "\"public\".\"StaffProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StaffProfile_userId_fkey\" on \"StaffProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StaffProfile_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StaffProfile\"\nADD CONSTRAINT \"StaffProfile_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StaffProfile_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StaffProfile_userId_fkey",
+          "public",
+          "\"public\".\"StaffProfile\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.StylistProfile.StylistProfile_userId_fkey",
+    "label": "Add foreign key \"StylistProfile_userId_fkey\" on \"StylistProfile\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "StylistProfile_userId_fkey",
+        "table": "StylistProfile"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"StylistProfile_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "StylistProfile_userId_fkey",
+          "public",
+          "\"public\".\"StylistProfile\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"StylistProfile_userId_fkey\" on \"StylistProfile\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"StylistProfile_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"StylistProfile\"\nADD CONSTRAINT \"StylistProfile_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"StylistProfile_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "StylistProfile_userId_fkey",
+          "public",
+          "\"public\".\"StylistProfile\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

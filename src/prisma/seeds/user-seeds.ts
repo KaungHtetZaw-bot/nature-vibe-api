@@ -1,6 +1,11 @@
 import * as argon2 from 'argon2';
 import type { DBClient } from '../db.js';
 
+/**
+ * Every profile row hangs off `userId`, so each user carries the profile
+ * payloads for its role. Staff users get both a StaffProfile (internal
+ * position/department) and a StylistProfile (the public, bookable one).
+ */
 const users = [
   {
     name: 'Admin',
@@ -9,6 +14,11 @@ const users = [
     phone: '+959100000001',
     password: 'admin123',
     role: 'admin',
+    adminProfile: {
+      position: 'Store Manager',
+      department: 'Management',
+      hireDate: new Date('2024-01-15'),
+    },
   },
   {
     name: 'Alice',
@@ -17,6 +27,17 @@ const users = [
     phone: '+959100000002',
     password: 'hair123',
     role: 'staff',
+    staffProfile: {
+      position: 'Senior Hair Stylist',
+      department: 'Hair',
+      hireDate: new Date('2024-02-01'),
+    },
+    stylistProfile: {
+      bio: 'Cut, colour and blow-outs — ten years behind the chair.',
+      experienceYears: 10,
+      specialization: ['Hair', 'Color', 'Styling'],
+      isAvailable: true,
+    },
   },
   {
     name: 'Bob',
@@ -25,6 +46,17 @@ const users = [
     phone: '+959100000003',
     password: 'nail123',
     role: 'staff',
+    staffProfile: {
+      position: 'Nail Technician',
+      department: 'Nails',
+      hireDate: new Date('2024-03-10'),
+    },
+    stylistProfile: {
+      bio: 'Gel, acrylic and hand-painted nail art.',
+      experienceYears: 6,
+      specialization: ['Nails', 'Nail Art'],
+      isAvailable: true,
+    },
   },
   {
     name: 'Eddy',
@@ -33,6 +65,11 @@ const users = [
     phone: '+959100000004',
     password: 'admin123',
     role: 'customer',
+    customerProfile: {
+      dateOfBirth: new Date('1995-04-12'),
+      gender: 'MALE' as const,
+      address: '12 Yangon Road, Yangon',
+    },
   },
   {
     name: 'Dumy',
@@ -41,6 +78,11 @@ const users = [
     phone: '+959100000005',
     password: 'password',
     role: 'customer',
+    customerProfile: {
+      dateOfBirth: new Date('1998-09-30'),
+      gender: 'FEMALE' as const,
+      address: '34 Bago Street, Mandalay',
+    },
   },
   {
     name: 'Garp',
@@ -49,6 +91,10 @@ const users = [
     phone: '+959100000006',
     password: 'password',
     role: 'customer',
+    customerProfile: {
+      dateOfBirth: new Date('1990-12-01'),
+      gender: 'PREFER_NOT_TO_SAY' as const,
+    },
   },
   {
     name: 'Mya Mya',
@@ -57,6 +103,10 @@ const users = [
     phone: '+959100000007',
     password: 'password',
     role: 'customer',
+    customerProfile: {
+      gender: 'FEMALE' as const,
+      address: '56 35th Street, Naypyidaw',
+    },
   },
 ];
 
@@ -103,6 +153,39 @@ export const userSeeds = async (db: DBClient) => {
         roleId: role.id,
       },
     });
+
+    // One row per profile model, keyed by the unique userId.
+    if (user.adminProfile) {
+      await db.orm.public.AdminProfile.upsert({
+        create: { userId: createdUser.id, ...user.adminProfile },
+        update: user.adminProfile,
+        conflictOn: { userId: createdUser.id },
+      });
+    }
+
+    if (user.staffProfile) {
+      await db.orm.public.StaffProfile.upsert({
+        create: { userId: createdUser.id, ...user.staffProfile },
+        update: user.staffProfile,
+        conflictOn: { userId: createdUser.id },
+      });
+    }
+
+    if (user.stylistProfile) {
+      await db.orm.public.StylistProfile.upsert({
+        create: { userId: createdUser.id, ...user.stylistProfile },
+        update: user.stylistProfile,
+        conflictOn: { userId: createdUser.id },
+      });
+    }
+
+    if (user.customerProfile) {
+      await db.orm.public.CustomerProfile.upsert({
+        create: { userId: createdUser.id, ...user.customerProfile },
+        update: user.customerProfile,
+        conflictOn: { userId: createdUser.id },
+      });
+    }
   }
 
   console.log('User seeding end!!!');

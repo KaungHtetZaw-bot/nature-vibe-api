@@ -34,6 +34,10 @@ model User {
   password        String?
   refreshToken    String?
   roles           Role[]
+  customerProfile CustomerProfile?
+  stylistProfile  StylistProfile?
+  staffProfile    StaffProfile?
+  adminProfile    AdminProfile?
   notifications Notification[]
   deviceTokens  DeviceToken[]
   createdAt       DateTime           @default(now()) @onCreate(now())
@@ -57,6 +61,80 @@ model UserRole {
   @@id([userId, roleId])
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+model CustomerProfile {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique
+  avatar      String?
+  dateOfBirth DateTime?
+  gender      Gender?
+  address     String?
+
+  user        User      @relation(
+    fields: [userId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  createdAt   DateTime  @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model AdminProfile {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @unique
+  position   String?
+  department String?
+  hireDate   DateTime?
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  DateTime  @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+}
+
+model StylistProfile {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @unique
+  avatar          String?
+  bio             String?
+  experienceYears Int       @default(0)
+  specialization  String[]  @default([])
+  isAvailable     Boolean   @default(true)
+
+  user            User      @relation(
+    fields: [userId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  createdAt       DateTime  @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+}
+
+model StaffProfile {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @unique
+
+  position   String?
+  department String?
+  hireDate   DateTime?
+
+  user       User      @relation(
+    fields: [userId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  createdAt  DateTime  @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+}
 
 model Category {
   id          Int       @id @default(autoincrement())
