@@ -36,7 +36,7 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     const email = dto?.email?.trim().toLowerCase();
-    const phone = dto.phone.trim()
+    const phone = dto.phone?.trim();
     const existingUser = await this.userService.findByPhone(phone);
 
     if (existingUser) {
@@ -76,9 +76,16 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    // const email = dto?.email?.trim().toLowerCase();
-    const phone = dto.phone.trim()
-    const user = await this.userService.findByPhone(phone);
+    const email = dto.email?.trim().toLowerCase();
+    const phone = dto.phone?.trim();
+    if(email && phone){
+      throw new BadRequestException('Please provide only one of email or phone number');
+    }
+    const identi = email ? email : phone ;
+    if(!identi) {
+      throw new BadRequestException('Please provide either email or phone number');
+    }
+    const user = await this.userService.findByPhone(identi);
     if (!user || !user.password) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -166,7 +173,7 @@ export class AuthService {
 
     return {
       message:
-        'If an account with that phone number needs verification, a verification code has been sent.',
+        'A verification code has been sent.',
     };
   }
 

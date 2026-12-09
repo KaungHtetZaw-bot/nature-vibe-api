@@ -31,7 +31,7 @@ export class OtpService {
         const code = randomInt(100000, 1000000).toString()
         const codeHash = this.hashOtp(phone,code,purpose)
         const now = new Date();
-        const expiresAt = new Date(now.getTime() + 5 * 60 * 1000);
+        const expiresAt = new Date(now.getTime() + 2 * 60 * 1000);
 
         const existing = await db.orm.public.OtpChallenge.whereUnique({phone,purpose}).first()
         if (

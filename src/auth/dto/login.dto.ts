@@ -1,6 +1,5 @@
 import {
   IsEmail,
-  IsNotEmpty,
   IsOptional,
   IsPhoneNumber,
   IsString,
@@ -8,13 +7,13 @@ import {
 } from 'class-validator';
 
 export class LoginDto {
-  @IsNotEmpty()
+  @IsOptional()
   @IsPhoneNumber('MM', {
     message: 'Please provide a valid Myanmar phone number',
   })
-  phone: string;
+  phone?: string;
 
-  @IsEmail()
+  @IsEmail({}, {message: 'Please provide a valid email address'})
   @IsOptional()
   email?: string;
 
