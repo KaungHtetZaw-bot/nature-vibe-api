@@ -13,7 +13,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { UploadModule } from './modules/upload/upload.module.js';
 import { BookingModule } from './modules/booking/booking.module.js';
-import { NotificationModule } from './modules/notification/notification.module.js';
+import { NotificationModule } from './modules/notifications/notification.module.js';
 
 
 @Module({

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { NotificationModule } from '../notification/notification.module.js';
+import { NotificationModule } from '../notifications/notification.module.js';
 import { BookingAvailabilityService } from './booking-availability.service.js';
 import { BookingController } from './booking.controller.js';
 import { BookingService } from './booking.service.js';

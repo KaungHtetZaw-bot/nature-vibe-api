@@ -13,7 +13,7 @@ import {
   type CreateNotificationInput,
   type NotificationData,
   NotificationService,
-} from '../notification/notification.service.js';
+} from '../notifications/notification.service.js';
 import {
   ACTIVE_BOOKING_STATUSES,
   BOOKING_STATUS_TRANSITIONS,
