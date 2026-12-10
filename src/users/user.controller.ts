@@ -4,6 +4,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { UpdateAccountDto } from './dto/update-account.dto.js';
 import { UserService } from './user.service.js';
 
 interface AuthenticatedRequest extends Request {
@@ -30,6 +31,14 @@ export class UserController {
   @Get('me')
   me(@Req() req: AuthenticatedRequest) {
     return this.userService.getMe(req.user.userId);
+  }
+
+  @Patch('me/account')
+  updateMeAccount(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: UpdateAccountDto,
+  ) {
+    return this.userService.updateMeAccount(req.user.userId, dto);
   }
 
   /**

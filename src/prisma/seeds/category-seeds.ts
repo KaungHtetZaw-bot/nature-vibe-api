@@ -1,8 +1,8 @@
 import { DBClient } from '../db.js'
 
 const roles = [
-    { name: "Hair" },
-    { name: "Nail" },
+    { name: "Hair",imageUrl: "/uploads/images/categories/hair.jpeg" },
+    { name: "Nail",imageUrl: "/uploads/images/categories/nail.jpeg" },
 ]
 export const categorySeeds = async (db: DBClient) => {
     console.log("category seeding start.......")

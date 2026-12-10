@@ -11,6 +11,7 @@ import { UserService } from '../users/user.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { JwtPayload } from './strategies/jwt/jwt.strategy.js';
 import { OtpService } from '../otp/otp.service.js';
 import { db } from '../prisma/db.js';
@@ -37,16 +38,26 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const email = dto?.email?.trim().toLowerCase();
     const phone = dto.phone?.trim();
-    const existingUser = await this.userService.findByPhone(phone);
 
-    if (existingUser) {
-      throw new ConflictException('Email already exists');
+    // Both identifiers are unique columns; check them up front so the
+    // caller gets the right message instead of a generic constraint error.
+    const existingPhone = await this.userService.findByIdentifier(phone);
+    if (existingPhone) {
+      throw new ConflictException('Phone number already exists');
+    }
+    if (email) {
+      const existingEmail = await this.userService.findByIdentifier(email);
+      if (existingEmail) {
+        throw new ConflictException('Email already exists');
+      }
     }
 
     const hashedPassword = await argon2.hash(dto.password);
     const username = dto?.username?.trim() ?? dto.name.trim().toLowerCase().replace(/\s+/g, '');
 
-    const user = await this.userService.create({
+    // One transaction: user + CustomerProfile + customer role, so the
+    // account is usable for booking from the moment it exists.
+    const user = await this.userService.registerCustomer({
       email,
       phone,
       username,
@@ -61,8 +72,6 @@ export class AuthService {
       }
       // Cooldown hit: a valid code is already on its way for this phone.
     }
-
-    await this.userService.assignRole(user.id, DEFAULT_ROLE);
 
     return {
       message: 'Registration successful.Please verify your phone number.',
@@ -85,7 +94,7 @@ export class AuthService {
     if(!identi) {
       throw new BadRequestException('Please provide either email or phone number');
     }
-    const user = await this.userService.findByPhone(identi);
+    const user = await this.userService.findByIdentifier(identi);
     if (!user || !user.password) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -322,6 +331,23 @@ export class AuthService {
       throw new UnauthorizedException('Access denied');
     }
     return this.generateTokens(updatedUser);
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto) {
+    const user = await this.userService.findById(userId);
+    if (!user?.password) {
+      throw new UnauthorizedException('Access denied');
+    }
+
+    const matches = await argon2.verify(user.password, dto.currentPassword);
+    if (!matches) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const password = await argon2.hash(dto.newPassword);
+    await db.orm.public.User.where({ id: userId }).update({ password });
+
+    return { message: 'Password updated successfully' };
   }
 
   async refreshTokens(userId: number, refreshToken: string) {

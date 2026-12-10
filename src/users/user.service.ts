@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { db } from '../prisma/db.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
+import type { UpdateAccountDto } from './dto/update-account.dto.js';
 
 export interface CreateUserData {
   email?: string;
@@ -24,6 +25,21 @@ export class UserService {
       .first();
   }
 
+  /**
+   * Login lookup: one predicate over both unique columns, so the same call
+   * answers for an email or a phone number. (`findByPhone` reads only the
+   * `phone` column — an email passed to it never matched.)
+   */
+  async findByIdentifier(identifier: string) {
+    const value = identifier.trim();
+
+    return db.orm.public.User.where((user, tools) =>
+      tools.fns.or(user.phone.eq(value), user.email.eq(value)),
+    )
+      .include('roles', (roles) => roles.select('name'))
+      .first();
+  }
+
   async findById(id: number) {
     return db.orm.public.User.whereUnique({ id })
       .include('roles', (roles) => roles.select('name'))
@@ -36,6 +52,37 @@ export class UserService {
 
   async updateRefreshToken(id: number, refreshToken: string | null) {
     return db.orm.public.User.where({ id }).update({ refreshToken });
+  }
+
+  async updateMeAccount(userId: number, dto: UpdateAccountDto) {
+    const data = Object.fromEntries(
+      Object.entries(dto).map(([key, value]) => [
+        key,
+        typeof value === 'string' ? value.trim() || null : value,
+      ]),
+    );
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('No account fields provided');
+    }
+
+    try {
+      await db.orm.public.User.where({ id: userId }).update(data);
+    } catch (error: unknown) {
+      const constraint = (error as { constraint?: unknown }).constraint;
+      if (constraint === 'User_phone_key') {
+        throw new ConflictException('Phone number already exists');
+      }
+      if (constraint === 'User_username_key') {
+        throw new ConflictException('Username already exists');
+      }
+      if (constraint === 'User_email_key') {
+        throw new ConflictException('Email already exists');
+      }
+      throw error;
+    }
+
+    return this.getMe(userId);
   }
 
   /**
@@ -195,9 +242,31 @@ export class UserService {
     return this.getMe(userId);
   }
 
-  async create(data: CreateUserData) {
+  /**
+   * Registration path: the user row, their `CustomerProfile` and the
+   * customer role are written in one transaction, so an account can never
+   * exist without the profile row that `GET /users/me` and booking depend
+   * on (`Booking.customerId` points at `CustomerProfile.id`).
+   */
+  async registerCustomer(data: CreateUserData) {
     try {
-      return await db.orm.public.User.create(data);
+      return await db.transaction(
+        async (tx) => {
+          const user = await tx.orm.public.User.create(data);
+
+          await tx.orm.public.CustomerProfile.create({ userId: user.id });
+
+          await tx.orm.public.Role.createAll([{ name: 'customer' }], {
+            onConflict: 'skip',
+          });
+          await tx.orm.public.User.where({ id: user.id }).update({
+            roles: (roles) => roles.connect({ name: 'customer' }),
+          });
+
+          return user;
+        },
+        { isolationLevel: 'ReadCommitted', timeout: 10_000 },
+      );
     } catch (error: unknown) {
       const { sqlState, constraint } = error as {
         sqlState?: unknown;
@@ -205,6 +274,9 @@ export class UserService {
       };
 
       if (sqlState === '23505' || typeof constraint === 'string') {
+        if (constraint === 'User_phone_key') {
+          throw new ConflictException('Phone number already exists');
+        }
         throw new ConflictException(
           constraint === 'User_username_key'
             ? 'Username already exists'
@@ -214,18 +286,6 @@ export class UserService {
 
       throw error;
     }
-  }
-
-  /** Idempotent: makes sure a role row exists before it is connected. */
-  async ensureRole(name: string) {
-    await db.orm.public.Role.createAll([{ name }], { onConflict: 'skip' });
-  }
-
-  async assignRole(userId: number, roleName: string) {
-    await this.ensureRole(roleName);
-    await db.orm.public.User.where({ id: userId }).update({
-      roles: (roles) => roles.connect({ name: roleName }),
-    });
   }
 
   /** Admin-only listing: user profiles with role names, no credentials. */

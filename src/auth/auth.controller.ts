@@ -13,6 +13,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { ChangePhoneRequestDto } from './dto/change-phone-request.dto.js';
 import { ChangePhoneVerifyDto } from './dto/change-phone-verify.dto.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: { userId: number; email: string; roles: string[] };
@@ -77,6 +78,15 @@ export class AuthController {
       dto.newPhone,
       dto.code,
     );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('password/change')
+  changePassword(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(req.user.userId, dto);
   }
 
   @UseGuards(RefreshTokenGuard)
