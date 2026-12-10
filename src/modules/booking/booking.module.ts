@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
-import { BookingService } from './booking.service.js';
-import { BookingController } from './booking.controller.js';
 import { NotificationModule } from '../notification/notification.module.js';
+import { BookingAvailabilityService } from './booking-availability.service.js';
+import { BookingController } from './booking.controller.js';
+import { BookingService } from './booking.service.js';
 
 @Module({
   imports: [NotificationModule],
   controllers: [BookingController],
-  providers: [BookingService],
+  providers: [BookingService, BookingAvailabilityService],
+  exports: [BookingService],
 })
 export class BookingModule {}

@@ -81,6 +81,7 @@ model CustomerProfile {
     references: [id],
     onDelete: Cascade
   )
+  bookings    Booking[]
 
   createdAt   DateTime  @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
@@ -113,6 +114,8 @@ model StylistProfile {
     references: [id],
     onDelete: Cascade
   )
+  bookings        Booking[]
+  timeOffs        StylistTimeOff[]
 
   createdAt       DateTime  @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
@@ -190,36 +193,39 @@ enum BookingStatus {
   CONFIRMED
   COMPLETED
   CANCELLED
+  REJECTED
   NO_SHOW
 }
 
 model Booking {
-  id                   Int           @id @default(autoincrement())
-  bookingCode          String        @unique
+  id                  Int           @id @default(autoincrement())
+  bookingCode         String        @unique
 
-  customerId           Int
-  staffId              Int
+  customerId          Int
+  stylistId           Int
 
-  startAt              DateTime
-  endAt                DateTime
+  startsAt            DateTime
+  endsAt              DateTime
 
-  totalPrice           Int
-  totalDurationMinutes Int
+  totalPrice          Int
+  totalDuration       Int
 
-  status               BookingStatus @default(PENDING)
-  notes                String?
+  status              BookingStatus @default(PENDING)
+  customerNote        String?
+  rejectionReason     String?
+  cancellationReason  String?
 
-  customer             User          @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
-  staff                User          @relation("StaffBookings", fields: [staffId], references: [id], onDelete: Restrict)
+  customer            CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  stylist             StylistProfile  @relation(fields: [stylistId], references: [id], onDelete: Restrict)
 
-  items                BookingItem[]
+  items               BookingItem[]
 
-  createdAt            DateTime      @default(now()) @onCreate(now())
-  updatedAt            temporal.UpdatedAt
+  createdAt           DateTime      @default(now()) @onCreate(now())
+  updatedAt           temporal.UpdatedAt
 
   @@index([customerId, createdAt])
-  @@index([staffId, startAt])
-  @@index([startAt, endAt])
+  @@index([stylistId, startsAt])
+  @@index([startsAt, endsAt])
   @@index([status])
 }
 
@@ -230,32 +236,62 @@ model BookingItem {
   serviceId       Int
   variantId       Int?
 
-  position        Int
+  order           Int
 
   serviceName     String
   variantName     String?
 
-  unitPrice       Int
+  price           Int
   durationMinutes Int
-
-  startAt         DateTime
-  endAt           DateTime
 
   booking         Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   service         Service         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   variant         ServiceVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   createdAt       DateTime        @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
 
-  @@unique([bookingId, position])
+  @@unique([bookingId, order])
   @@index([bookingId])
   @@index([serviceId])
   @@index([variantId])
 }
 
+model TimeSlot {
+  id        Int     @id @default(autoincrement())
+  startTime Time
+  isActive  Boolean @default(true)
+
+  @@unique([startTime])
+  @@index([isActive])
+}
+
+model BusinessHour {
+  id        Int     @id @default(autoincrement())
+  dayOfWeek Int
+  openTime  Time
+  closeTime Time
+  isClosed  Boolean @default(false)
+
+  @@unique([dayOfWeek])
+}
+
+model StylistTimeOff {
+  id        Int            @id @default(autoincrement())
+  stylistId Int
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String?
+
+  stylist   StylistProfile @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@index([stylistId, startsAt])
+}
+
 enum NotificationType {
   BOOKING_CREATED
   BOOKING_CONFIRMED
+  BOOKING_REJECTED
   BOOKING_CANCELLED
   BOOKING_COMPLETED
   BOOKING_REMINDER

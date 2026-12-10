@@ -7,7 +7,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
-import { randomBytes } from 'node:crypto';
 import { db } from '../../prisma/db.js';
 import type { AuthenticatedUser } from '../../auth/strategies/jwt/jwt.strategy.js';
 import {
@@ -18,429 +17,632 @@ import {
 import {
   ACTIVE_BOOKING_STATUSES,
   BOOKING_STATUS_TRANSITIONS,
+  CANCELLABLE_BOOKING_STATUSES,
   type BookingStatusValue,
 } from './booking-status.js';
 import {
-  CreateBookingDto,
-  CreateBookingItemDto,
-} from './dto/create-booking.dto.js';
+  BookingAvailabilityService,
+  overlaps,
+  SALON_OFFSET_MINUTES,
+} from './booking-availability.service.js';
+import type { CreateBookingDto } from './dto/create-booking.dto.js';
 import { QueryBookingDto } from './dto/query-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
 
-interface PreparedItem {
-  serviceId: number;
-  variantId: number | null;
-  position: number;
-  serviceName: string;
-  variantName: string | null;
-  unitPrice: number;
-  durationMinutes: number;
-  startAt: Date;
-  endAt: Date;
-}
-
-/** The booking fields the notification helpers need (subset of `loadBooking`). */
-interface BookingNotice {
+/** A booking row with its relations loaded — the shape every read builds on. */
+interface BookingRow {
   id: number;
   bookingCode: string;
-  startAt: Date;
-  status: BookingStatusValue;
   customerId: number;
-  staffId: number;
-  customer: { name: string } | null;
-  items: Array<{ serviceName: string; variantName: string | null }>;
+  stylistId: number;
+  startsAt: Date;
+  endsAt: Date;
+  totalPrice: number;
+  totalDuration: number;
+  status: BookingStatusValue;
+  customerNote: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  customer: {
+    id: number;
+    userId: number;
+    avatar: string | null;
+    user?: { id: number; name: string } | null;
+  } | null;
+  stylist: {
+    id: number;
+    userId: number;
+    avatar: string | null;
+    user?: { id: number; name: string } | null;
+  } | null;
+  items: {
+    id: number;
+    serviceId: number;
+    variantId: number | null;
+    order: number;
+    serviceName: string;
+    variantName: string | null;
+    price: number;
+    durationMinutes: number;
+  }[];
 }
 
-/** Booking events that raise notifications. */
-type BookingNoticeEvent = 'CREATED' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+export interface BookingItemView {
+  id: number;
+  serviceId: number;
+  variantId: number | null;
+  order: number;
+  serviceName: string;
+  variantName: string | null;
+  price: number;
+  durationMinutes: number;
+}
 
-/** Status changes worth notifying about (NO_SHOW stays silent). */
-const STATUS_NOTICE_EVENT: Partial<
-  Record<BookingStatusValue, BookingNoticeEvent>
-> = {
-  CONFIRMED: 'CONFIRMED',
-  COMPLETED: 'COMPLETED',
-  CANCELLED: 'CANCELLED',
-};
+export interface BookingView {  id: number;
+  bookingCode: string;
+  startsAt: string;
+  endsAt: string;
+  totalPrice: number;
+  totalDuration: number;
+  status: BookingStatusValue;
+  customerNote: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  customer: { id: number; name: string; avatar: string | null } | null;
+  stylist: { id: number; name: string; avatar: string | null } | null;
+  items: BookingItemView[];
+}
 
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
 
-  constructor(private readonly notificationService: NotificationService) {}
+  constructor(
+    private readonly availability: BookingAvailabilityService,
+    private readonly notifications: NotificationService,
+  ) {}
 
-  async create(createBookingDto: CreateBookingDto, customerId: number) {
-    const staff = await db.orm.public.User.whereUnique({
-      id: createBookingDto.staffId,
-    })
-      .include('roles', (roles) => roles.select('name'))
+  // ---------------------------------------------------------------- reads
+
+  /** `GET /bookings/me` — a customer's own bookings, newest first. */
+  async findMine(userId: number, query: QueryBookingDto): Promise<{ data: BookingView[]; meta: object }> {
+    const profile = await db.orm.public.CustomerProfile
+      .where((p) => p.userId.eq(userId))
+      .first();
+    if (!profile) {
+      throw new ForbiddenException('A customer profile is required');
+    }
+
+    return this.query(Object.assign(new QueryBookingDto(), query, { customerId: profile.id }));
+  }
+
+  /** `GET /bookings` — Admin/Staff filtered list. */
+  async query(query: QueryBookingDto): Promise<{ data: BookingView[]; meta: object }> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+
+    const [rows, total] = await Promise.all([
+      this.listRows(query, page, limit),
+      this.countRows(query),
+    ]);
+
+    return {
+      data: rows.map((row) => this.serialize(row)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
+  }
+
+  /** `GET /bookings/:id` — owner or Admin/Staff. */
+  async findOne(userId: number, roles: string[], id: number): Promise<BookingView> {
+    const row = await this.findRow(id);
+    if (!row) throw new NotFoundException('Booking not found');
+    this.assertCanView(row, userId, roles);
+    return this.serialize(row);
+  }
+
+  // ------------------------------------------------------------ creation
+
+  /** `POST /bookings` — customer only; price/duration/end come from the DB. */
+  async create(user: AuthenticatedUser, dto: CreateBookingDto): Promise<BookingView> {
+    const profile = await db.orm.public.CustomerProfile
+      .where((p) => p.userId.eq(user.userId))
       .first();
 
-    if (!staff) {
-      throw new NotFoundException('Staff member not found');
-    }
-    if (
-      !staff.roles.some((role) => role.name === 'staff' || role.name === 'admin')
-    ) {
-      throw new BadRequestException(
-        'staffId must reference a staff or admin user',
-      );
+    if (!profile) {
+      throw new ForbiddenException('A customer profile is required to book');
     }
 
-    const startAt = new Date(createBookingDto.startAt);
-    if (startAt.getTime() <= Date.now()) {
-      throw new BadRequestException('startAt must be in the future');
+    const startsAt = new Date(dto.startsAt);
+    if (Number.isNaN(startsAt.getTime())) {
+      throw new BadRequestException('startsAt must be a valid ISO date');
     }
 
-    const prepared = await this.prepareItems(createBookingDto.items, startAt);
+    const prepared = await this.prepareItems(dto.items);
+    const totalDuration = prepared.reduce((sum, item) => sum + item.durationMinutes, 0);
+    const totalPrice = prepared.reduce((sum, item) => sum + item.price, 0);
+    const endsAt = new Date(startsAt.getTime() + totalDuration * 60_000);
 
-    const booking = await db.transaction(async (tx) => {
-      // Serialize concurrent creates for this staff member: every create locks
-      // this row before reading the slot, so competing creates queue here.
-      // FOR NO KEY UPDATE still blocks them without taking part in the
-      // foreign-key check the booking insert performs on the same row.
-      await tx.orm.public.User.where({ id: createBookingDto.staffId })
-        .forNoKeyUpdate()
-        .first();
+    // One transaction: serialize on the stylist row, then re-check everything
+    // that could have changed since the availability endpoint answered.
+    const created = await db.transaction(
+      async (tx) => {
+        // Lock first — the ORM refuses a locking clause combined with
+        // `.include()`, so display fields are read after the row is held.
+        const stylist = await tx.orm.public.StylistProfile
+          .whereUnique({ id: dto.stylistId })
+          .forNoKeyUpdate()
+          .first();
 
-      const conflict = await tx.orm.public.Booking.where((b) =>
-        and(
-          b.staffId.eq(createBookingDto.staffId),
-          b.startAt.lt(prepared.endAt),
-          b.endAt.gt(startAt),
-          b.status.in(ACTIVE_BOOKING_STATUSES),
-        ),
-      ).first();
+        if (!stylist) {
+          throw new NotFoundException('Stylist not found');
+        }
+        if (!stylist.isAvailable) {
+          throw new ConflictException('This stylist is not accepting bookings');
+        }
 
-      if (conflict) {
-        throw new ConflictException(
-          'The selected staff member is already booked for this time slot',
+        await this.assertWithinBusinessHours(startsAt, endsAt);
+        await this.assertNoTimeOff(tx, dto.stylistId, startsAt, endsAt);
+        await this.assertNoOverlap(tx, dto.stylistId, startsAt, endsAt);
+
+        const bookingCode = randomBookingCode();
+        const booking = await tx.orm.public.Booking.create({
+          bookingCode,
+          customerId: profile.id,
+          stylistId: dto.stylistId,
+          startsAt,
+          endsAt,
+          totalPrice,
+          totalDuration,
+          status: 'PENDING',
+          customerNote: dto.customerNote ?? null,
+        });
+
+        await Promise.all(
+          prepared.map((item, index) =>
+            tx.orm.public.BookingItem.create({
+              bookingId: booking.id,
+              serviceId: item.serviceId,
+              variantId: item.variantId,
+              order: index + 1,
+              serviceName: item.serviceName,
+              variantName: item.variantName,
+              price: item.price,
+              durationMinutes: item.durationMinutes,
+            }),
+          ),
         );
-      }
 
-      return tx.orm.public.Booking.create({
-        bookingCode: this.generateBookingCode(),
-        customerId,
-        staffId: createBookingDto.staffId,
-        startAt,
-        endAt: prepared.endAt,
-        totalPrice: prepared.totalPrice,
-        totalDurationMinutes: prepared.totalDurationMinutes,
-        status: 'PENDING',
-        notes: createBookingDto.notes ?? null,
-        items: (items) => items.create(prepared.items),
-      });
+        return { id: booking.id, bookingCode: booking.bookingCode };
+      },
+      { isolationLevel: 'ReadCommitted', timeout: 15_000 },
+    );
+
+    const row = await this.findRow(created.id);
+    if (!row) throw new NotFoundException('Booking not found');
+
+    // Best-effort: a failed push must never undo a valid booking.
+    await this.safeNotify({
+      userId: profile.userId,
+      type: 'BOOKING_CREATED',
+      title: 'Booking requested',
+      body: `Your booking ${created.bookingCode} is awaiting confirmation.`,
+      data: { bookingId: created.id, bookingCode: created.bookingCode, screen: 'BookingDetails' },
     });
 
-    const created = await this.loadBooking(booking.id);
-    await this.notifyBookingEvent(created, 'CREATED', customerId);
-    return created;
+    return this.serialize(row);
   }
 
-  async findAll(query: QueryBookingDto, user: AuthenticatedUser) {
-    const { customerId: queryCustomerId, staffId, status, from, to } = query;
+  // ----------------------------------------------------------- lifecycle
 
-    // Customers only ever see their own bookings.
-    const customerId = this.isStaffOrAdmin(user)
-      ? queryCustomerId
-      : user.userId;
+  /** `PATCH /bookings/:id/confirm` — Admin/Staff, PENDING only. */
+  async confirm(id: number): Promise<BookingView> {
+    const row = await this.transition(id, 'PENDING', 'CONFIRMED');
 
-    let bookings = db.orm.public.Booking;
-    if (customerId !== undefined) {
-      bookings = bookings.where((b) => b.customerId.eq(customerId));
+    // The schedule may have moved since the booking was made.
+    const stylist = await db.orm.public.StylistProfile
+      .whereUnique({ id: row.stylistId })
+      .first();
+    if (!stylist?.isAvailable) {
+      throw new ConflictException('This stylist is no longer available');
     }
-    if (staffId !== undefined) {
-      bookings = bookings.where((b) => b.staffId.eq(staffId));
-    }
-    if (status !== undefined) {
-      bookings = bookings.where((b) => b.status.eq(status));
-    }
-    if (from !== undefined) {
-      bookings = bookings.where((b) => b.startAt.gte(new Date(from)));
-    }
-    if (to !== undefined) {
-      bookings = bookings.where((b) => b.startAt.lte(new Date(to)));
-    }
+    await this.assertWithinBusinessHours(row.startsAt, row.endsAt);
+    await this.assertNoTimeOff(db, row.stylistId, row.startsAt, row.endsAt);
 
-    return bookings
-      .orderBy([(b) => b.startAt.desc(), (b) => b.id.desc()])
-      .include('customer', (customer) => customer.select('id', 'name', 'phone'))
-      .include('staff', (staff) => staff.select('id', 'name', 'phone'))
-      .include('items', (items) => items.orderBy((item) => item.position.asc()))
-      .all();
+    await this.safeNotify({
+      userId: row.customer?.userId ?? null,
+      type: 'BOOKING_CONFIRMED',
+      title: 'Booking confirmed',
+      body: `Your booking ${row.bookingCode} is confirmed.`,
+      data: { bookingId: row.id, bookingCode: row.bookingCode, screen: 'BookingDetails' },
+    });
+
+    return this.reload(row.id);
   }
 
-  async findOne(id: number, user: AuthenticatedUser) {
-    const booking = await this.loadBooking(id);
-    this.assertCanAccess(booking, user);
-    return booking;
+  /** `PATCH /bookings/:id/reject` — Admin/Staff, PENDING only. */
+  async reject(id: number, reason: string): Promise<BookingView> {
+    const row = await this.transition(id, 'PENDING', 'REJECTED', { rejectionReason: reason });
+
+    await this.safeNotify({
+      userId: row.customer?.userId ?? null,
+      type: 'BOOKING_REJECTED',
+      title: 'Booking rejected',
+      body: `Your booking ${row.bookingCode} was rejected: ${reason}`,
+      data: { bookingId: row.id, bookingCode: row.bookingCode, screen: 'BookingDetails' },
+    });
+
+    return this.reload(row.id);
   }
 
-  async updateStatus(
+  /** `PATCH /bookings/:id/cancel` — owner or Admin/Staff; PENDING/CONFIRMED. */
+  async cancel(
+    userId: number,
+    roles: string[],
     id: number,
-    dto: UpdateBookingDto,
-    user: AuthenticatedUser,
-  ) {
-    await db.transaction(async (tx) => {
-      const booking = await tx.orm.public.Booking.where({ id })
-        .forNoKeyUpdate()
-        .first();
-      if (!booking) {
-        throw new NotFoundException('Booking not found');
-      }
+    cancellationReason?: string,
+  ): Promise<BookingView> {
+    const row = await this.findRow(id);
+    if (!row) throw new NotFoundException('Booking not found');
+    this.assertCanView(row, userId, roles);
 
-      const allowed = BOOKING_STATUS_TRANSITIONS[booking.status];
-      if (!allowed.includes(dto.status)) {
-        throw new BadRequestException(
-          `Cannot change status from ${booking.status} to ${dto.status}`,
-        );
-      }
+    const isStaff = this.isStaff(roles);
+    const ownsBooking = row.customer?.userId === userId;
+    if (!isStaff && !ownsBooking) {
+      throw new ForbiddenException('You can only cancel your own booking');
+    }
 
-      await tx.orm.public.Booking.where({ id }).update({ status: dto.status });
+    const updated = await this.transition(
+      id,
+      CANCELLABLE_BOOKING_STATUSES,
+      'CANCELLED',
+      cancellationReason ? { cancellationReason } : {},
+    );
+
+    await this.safeNotify({
+      userId: row.customer?.userId ?? null,
+      type: 'BOOKING_CANCELLED',
+      title: 'Booking cancelled',
+      body: `Your booking ${row.bookingCode} was cancelled.`,
+      data: { bookingId: row.id, bookingCode: row.bookingCode, screen: 'BookingDetails' },
     });
 
-    const booking = await this.loadBooking(id);
-    const event = STATUS_NOTICE_EVENT[dto.status];
-    if (event) {
-      await this.notifyBookingEvent(booking, event, user.userId);
-    }
-    return booking;
+    return this.reload(updated.id);
   }
 
-  async cancel(id: number, user: AuthenticatedUser) {
-    await db.transaction(async (tx) => {
-      const booking = await tx.orm.public.Booking.where({ id })
-        .forNoKeyUpdate()
-        .first();
-      if (!booking) {
-        throw new NotFoundException('Booking not found');
-      }
-      this.assertCanAccess(booking, user);
-
-      if (!ACTIVE_BOOKING_STATUSES.includes(booking.status)) {
-        throw new BadRequestException(
-          `Cannot cancel a ${booking.status} booking`,
-        );
-      }
-
-      await tx.orm.public.Booking.where({ id }).update({
-        status: 'CANCELLED',
-      });
-    });
-
-    const booking = await this.loadBooking(id);
-    await this.notifyBookingEvent(booking, 'CANCELLED', user.userId);
-    return booking;
+  /** `PATCH /bookings/:id/complete` — Admin/Staff, CONFIRMED only. */
+  async complete(id: number): Promise<BookingView> {
+    await this.transition(id, 'CONFIRMED', 'COMPLETED');
+    return this.reload(id);
   }
 
-  async remove(id: number) {
-    const booking = await this.loadBooking(id);
-    await db.orm.public.Booking.where({ id }).delete();
-    return booking;
+  // ------------------------------------------------------------ internals
+
+  private isStaff(roles: string[]): boolean {
+    return roles.includes('admin') || roles.includes('staff');
   }
 
-  /** Resolves services/variants and lays the items out back-to-back from `startAt`. */
-  private async prepareItems(itemDtos: CreateBookingItemDto[], startAt: Date) {
-    const serviceIds = [...new Set(itemDtos.map((item) => item.serviceId))];
-    const variantIds = [
-      ...new Set(
-        itemDtos
-          .map((item) => item.variantId)
-          .filter((id): id is number => id !== undefined),
-      ),
-    ];
-
-    const services = await db.orm.public.Service.where((s) =>
-      s.id.in(serviceIds),
-    ).all();
-    const serviceById = new Map(services.map((service) => [service.id, service]));
-
-    const variants =
-      variantIds.length > 0
-        ? await db.orm.public.ServiceVariant.where((v) =>
-            v.id.in(variantIds),
-          ).all()
-        : [];
-    const variantById = new Map(variants.map((variant) => [variant.id, variant]));
-
-    const items: PreparedItem[] = [];
-    let cursor = startAt;
-    let totalPrice = 0;
-    let totalDurationMinutes = 0;
-
-    for (const [index, dto] of itemDtos.entries()) {
-      const service = serviceById.get(dto.serviceId);
-      if (!service || !service.isActive) {
-        throw new BadRequestException(
-          `Service ${dto.serviceId} not found or inactive`,
-        );
-      }
-
-      let variant: (typeof variants)[number] | undefined;
-      if (dto.variantId !== undefined) {
-        variant = variantById.get(dto.variantId);
-        if (!variant || !variant.isActive) {
-          throw new BadRequestException(
-            `Variant ${dto.variantId} not found or inactive`,
-          );
-        }
-        if (variant.serviceId !== service.id) {
-          throw new BadRequestException(
-            `Variant ${dto.variantId} does not belong to service ${service.id}`,
-          );
-        }
-      }
-
-      const durationMinutes = variant?.durationMinutes ?? service.durationMinutes;
-      const unitPrice = service.basePrice + (variant?.additionalPrice ?? 0);
-      const itemStart = cursor;
-      const itemEnd = new Date(itemStart.getTime() + durationMinutes * 60_000);
-
-      items.push({
-        serviceId: service.id,
-        variantId: variant?.id ?? null,
-        position: index,
-        serviceName: service.name,
-        variantName: variant?.name ?? null,
-        unitPrice,
-        durationMinutes,
-        startAt: itemStart,
-        endAt: itemEnd,
-      });
-
-      totalPrice += unitPrice;
-      totalDurationMinutes += durationMinutes;
-      cursor = itemEnd;
-    }
-
-    return { items, totalPrice, totalDurationMinutes, endAt: cursor };
+  private assertCanView(row: BookingRow, userId: number, roles: string[]): void {
+    if (this.isStaff(roles)) return;
+    if (row.customer?.userId === userId) return;
+    throw new ForbiddenException('This booking does not belong to you');
   }
 
-  private async loadBooking(id: number) {
-    const booking = await db.orm.public.Booking.where({ id })
-      .include('customer', (customer) => customer.select('id', 'name', 'phone'))
-      .include('staff', (staff) => staff.select('id', 'name', 'phone'))
-      .include('items', (items) => items.orderBy((item) => item.position.asc()))
-      .first();
-
-    if (!booking) {
-      throw new NotFoundException('Booking not found');
-    }
-    return booking;
+  private async findRow(id: number): Promise<BookingRow | null> {
+    return db.orm.public.Booking
+      .whereUnique({ id })
+      .include('items', (items) => items.orderBy((i) => i.order.asc()))
+      .include('customer', (customer) =>
+        customer.include('user', (user) => user.select('id', 'name')))
+      .include('stylist', (stylist) =>
+        stylist.include('user', (user) => user.select('id', 'name')))
+      .first() as unknown as Promise<BookingRow | null>;
   }
 
-  private isStaffOrAdmin(user: AuthenticatedUser): boolean {
-    return user.roles.includes('staff') || user.roles.includes('admin');
+  private async reload(id: number): Promise<BookingView> {
+    const row = await this.findRow(id);
+    if (!row) throw new NotFoundException('Booking not found');
+    return this.serialize(row);
   }
 
   /**
-   * Notifies everyone interested in a booking event except the actor of the
-   * action (no redundant acknowledgements). Failures are logged and swallowed:
-   * notifications are best-effort and must never fail the booking operation.
+   * Move a booking from `from` to `to` under a row lock so concurrent
+   * confirm/reject/cancel/complete calls cannot both win.
    */
-  private async notifyBookingEvent(
-    booking: BookingNotice,
-    event: BookingNoticeEvent,
-    actorUserId: number,
-  ): Promise<void> {
-    const when = this.formatNoticeDate(booking.startAt);
-    const customerName = booking.customer?.name ?? 'A customer';
-    const services = booking.items
-      .map((item) =>
-        item.variantName
-          ? `${item.serviceName} (${item.variantName})`
-          : item.serviceName,
-      )
-      .join(', ');
-    const data: NotificationData = {
-      bookingId: booking.id,
-      bookingCode: booking.bookingCode,
-      startAt: booking.startAt.toISOString(),
-      status: booking.status,
-    };
+  private async transition(
+    id: number,
+    from: BookingStatusValue | BookingStatusValue[],
+    to: BookingStatusValue,
+    extra: Record<string, string> = {},
+  ): Promise<BookingRow> {
+    const allowedFrom = Array.isArray(from) ? from : [from];
 
-    const notices: CreateNotificationInput[] = [];
+    const result = await db.transaction(async (tx) => {
+      // Lock the row alone first (the ORM refuses `.include()` with a lock),
+      // then read it with relations for the notification payload.
+      const locked = await tx.orm.public.Booking
+        .whereUnique({ id })
+        .forUpdate()
+        .first();
 
-    if (event === 'CREATED' && booking.staffId !== actorUserId) {
-      notices.push({
-        userId: booking.staffId,
-        type: 'BOOKING_CREATED',
-        title: 'New booking',
-        body: `${customerName} booked ${services} on ${when}`,
-        data,
-      });
-    }
-    if (event === 'CONFIRMED' && booking.customerId !== actorUserId) {
-      notices.push({
-        userId: booking.customerId,
-        type: 'BOOKING_CONFIRMED',
-        title: 'Booking confirmed',
-        body: `Your booking ${booking.bookingCode} on ${when} is confirmed`,
-        data,
-      });
-    }
-    if (event === 'COMPLETED' && booking.customerId !== actorUserId) {
-      notices.push({
-        userId: booking.customerId,
-        type: 'BOOKING_COMPLETED',
-        title: 'Booking completed',
-        body: `Your booking ${booking.bookingCode} is complete — thank you!`,
-        data,
-      });
-    }
-    if (event === 'CANCELLED') {
-      if (booking.customerId !== actorUserId) {
-        notices.push({
-          userId: booking.customerId,
-          type: 'BOOKING_CANCELLED',
-          title: 'Booking cancelled',
-          body: `Your booking ${booking.bookingCode} on ${when} has been cancelled`,
-          data,
-        });
+      if (!locked) {
+        throw new NotFoundException('Booking not found');
       }
-      if (booking.staffId !== actorUserId) {
-        notices.push({
-          userId: booking.staffId,
-          type: 'BOOKING_CANCELLED',
-          title: 'Booking cancelled',
-          body: `Booking ${booking.bookingCode} on ${when} was cancelled — the slot is free again`,
-          data,
-        });
-      }
-    }
-
-    for (const notice of notices) {
-      try {
-        await this.notificationService.create(notice);
-      } catch (error) {
-        this.logger.warn(
-          `Skipped notification ${notice.type} for user ${notice.userId}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+      if (!allowedFrom.includes(locked.status)) {
+        const verb =
+          to === 'CANCELLED'
+            ? 'cancelled'
+            : to === 'CONFIRMED'
+              ? 'confirmed'
+              : to === 'REJECTED'
+                ? 'rejected'
+                : 'completed';
+        throw new ConflictException(
+          `Only ${allowedFrom.join('/')} bookings can be ${verb}`,
         );
       }
+      if (!BOOKING_STATUS_TRANSITIONS[locked.status].includes(to)) {
+        throw new ConflictException(`A ${locked.status} booking cannot become ${to}`);
+      }
+
+      await tx.orm.public.Booking.whereUnique({ id }).update({
+        status: to,
+        ...extra,
+      } as never);
+
+      return tx.orm.public.Booking
+        .whereUnique({ id })
+        .include('customer', (customer) =>
+          customer.include('user', (user) => user.select('id', 'name')))
+        .include('stylist', (stylist) =>
+          stylist.include('user', (user) => user.select('id', 'name')))
+        .first() as unknown as BookingRow;
+    }, { isolationLevel: 'ReadCommitted', timeout: 10_000 });
+
+    return result;
+  }
+
+  private async prepareItems(
+    items: { serviceId: number; variantId?: number }[],
+  ): Promise<
+    {
+      serviceId: number;
+      variantId: number | null;
+      serviceName: string;
+      variantName: string | null;
+      price: number;
+      durationMinutes: number;
+    }[]
+  > {
+    const seen = new Set<number>();
+    const prepared = [];
+
+    for (const item of items) {
+      if (seen.has(item.serviceId)) {
+        throw new BadRequestException(`Service ${item.serviceId} is listed more than once`);
+      }
+      seen.add(item.serviceId);
+
+      const service = await db.orm.public.Service
+        .whereUnique({ id: item.serviceId })
+        .include('variants')
+        .first();
+
+      if (!service || !service.isActive) {
+        throw new BadRequestException(`Service ${item.serviceId} is not bookable`);
+      }
+
+      if (item.variantId === undefined) {
+        prepared.push({
+          serviceId: service.id,
+          variantId: null,
+          serviceName: service.name,
+          variantName: null,
+          price: service.basePrice,
+          durationMinutes: service.durationMinutes,
+        });
+        continue;
+      }
+
+      const variant = service.variants.find((v) => v.id === item.variantId);
+      if (!variant || !variant.isActive) {
+        throw new BadRequestException(
+          `Variant ${item.variantId} does not belong to service ${item.serviceId} or is inactive`,
+        );
+      }
+
+      prepared.push({
+        serviceId: service.id,
+        variantId: variant.id,
+        serviceName: service.name,
+        variantName: variant.name,
+        price: service.basePrice + variant.additionalPrice,
+        durationMinutes: variant.durationMinutes,
+      });
+    }
+
+    return prepared;
+  }
+
+  private async assertWithinBusinessHours(startsAt: Date, endsAt: Date): Promise<void> {
+    // Salon wall clock (UTC+6:30) — matches `BusinessHour.openTime/closeTime`.
+    const localStart = new Date(startsAt.getTime() + SALON_OFFSET_MINUTES * 60_000);
+    const localEnd = new Date(endsAt.getTime() + SALON_OFFSET_MINUTES * 60_000);
+    const dayOfWeek = localStart.getUTCDay();
+
+    const businessHour = await db.orm.public.BusinessHour
+      .where((h) => h.dayOfWeek.eq(dayOfWeek))
+      .first();
+
+    if (!businessHour || businessHour.isClosed) {
+      throw new BadRequestException('The salon is closed on that day');
+    }
+
+    const open = timeToMinutes(businessHour.openTime);
+    const close = timeToMinutes(businessHour.closeTime);
+    const startMinutes = localStart.getUTCHours() * 60 + localStart.getUTCMinutes();
+    const endMinutes = localEnd.getUTCHours() * 60 + localEnd.getUTCMinutes();
+
+    if (startMinutes < open || endMinutes > close) {
+      throw new BadRequestException(
+        `Bookings must run between ${businessHour.openTime.slice(0, 5)} and ${businessHour.closeTime.slice(0, 5)}`,
+      );
     }
   }
 
-  private formatNoticeDate(date: Date): string {
-    return date.toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
+  private async assertNoTimeOff(
+    executor: { orm: typeof db.orm },
+    stylistId: number,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<void> {
+    const timeOffs = await executor.orm.public.StylistTimeOff
+      .where((t) =>
+        and(
+          t.stylistId.eq(stylistId),
+          t.startsAt.lt(endsAt),
+          t.endsAt.gt(startsAt),
+        ),
+      )
+      .all();
 
-  private assertCanAccess(
-    booking: { customerId: number },
-    user: AuthenticatedUser,
-  ) {
-    if (!this.isStaffOrAdmin(user) && booking.customerId !== user.userId) {
-      throw new ForbiddenException('You do not have access to this booking');
+    if (timeOffs.length > 0) {
+      throw new ConflictException('The stylist is off during that time');
     }
   }
 
-  private generateBookingCode(): string {
-    return `BK-${randomBytes(6).toString('hex').toUpperCase()}`;
+  private async assertNoOverlap(
+    executor: { orm: typeof db.orm },
+    stylistId: number,
+    startsAt: Date,
+    endsAt: Date,
+  ): Promise<void> {
+    const active = await executor.orm.public.Booking
+      .where((b) =>
+        and(
+          b.stylistId.eq(stylistId),
+          b.startsAt.lt(endsAt),
+          b.endsAt.gt(startsAt),
+        ),
+      )
+      .all();
+
+    const conflicting = active.find((b) =>
+      ACTIVE_BOOKING_STATUSES.includes(b.status) && overlaps(startsAt, endsAt, b.startsAt, b.endsAt),
+    );
+
+    if (conflicting) {
+      throw new ConflictException('That time is already booked');
+    }
   }
+
+  /** Swallow notification failures — the booking state must stand. */
+  private async safeNotify(input: Omit<CreateNotificationInput, 'userId'> & { userId: number | null }): Promise<void> {
+    if (input.userId === null) return;
+
+    try {
+      await this.notifications.create({
+        ...input,
+        userId: input.userId,
+        data: input.data as NotificationData | undefined,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `notification ${input.type} for booking failed: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  private serialize(row: BookingRow): BookingView {
+    return {
+      id: row.id,
+      bookingCode: row.bookingCode,
+      startsAt: row.startsAt.toISOString(),
+      endsAt: row.endsAt.toISOString(),
+      totalPrice: row.totalPrice,
+      totalDuration: row.totalDuration,
+      status: row.status,
+      customerNote: row.customerNote,
+      rejectionReason: row.rejectionReason,
+      cancellationReason: row.cancellationReason,
+      customer: row.customer
+        ? {
+            id: row.customer.id,
+            name: row.customer.user?.name ?? '',
+            avatar: row.customer.avatar,
+          }
+        : null,
+      stylist: row.stylist
+        ? {
+            id: row.stylist.id,
+            name: row.stylist.user?.name ?? '',
+            avatar: row.stylist.avatar,
+          }
+        : null,
+      items: row.items.map((item) => ({
+        id: item.id,
+        serviceId: item.serviceId,
+        variantId: item.variantId,
+        order: item.order,
+        serviceName: item.serviceName,
+        variantName: item.variantName,
+        price: item.price,
+        durationMinutes: item.durationMinutes,
+      })),
+    };
+  }
+
+  // query helpers kept separate so `query()` stays readable
+  private async listRows(query: QueryBookingDto, page: number, limit: number): Promise<BookingRow[]> {
+    const filter = this.buildFilter(query);
+    const base = filter
+      ? db.orm.public.Booking.where(filter as never)
+      : db.orm.public.Booking;
+
+    return base
+      .orderBy((b) => b.startsAt.desc())
+      .limit(limit)
+      .offset((page - 1) * limit)
+      .include('items', (items) => items.orderBy((i) => i.order.asc()))
+      .include('customer', (customer) => customer.include('user', (user) => user.select('id', 'name')))
+      .include('stylist', (stylist) => stylist.include('user', (user) => user.select('id', 'name')))
+      .all() as unknown as Promise<BookingRow[]>;
+  }
+
+  private async countRows(query: QueryBookingDto): Promise<number> {
+    const filter = this.buildFilter(query);
+    const result = filter
+      ? await db.orm.public.Booking.where(filter as never).aggregate((a) => ({ total: a.count() }))
+      : await db.orm.public.Booking.aggregate((a) => ({ total: a.count() }));
+
+    return result.total;
+  }
+
+  private buildFilter(query: QueryBookingDto): Record<string, unknown> {
+    const filter: Record<string, unknown> = {};
+
+    if (query.status) filter.status = query.status;
+    if (query.stylistId) filter.stylistId = query.stylistId;
+    if (query.customerId) filter.customerId = query.customerId;
+    if (query.from || query.to) {
+      const range: Record<string, Date> = {};
+      if (query.from) range.gte = new Date(query.from);
+      if (query.to) range.lte = new Date(query.to);
+      filter.startsAt = range;
+    }
+
+    return filter;
+  }
+}
+
+function timeToMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function randomBookingCode(): string {
+  return `VL-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 }

@@ -7,16 +7,21 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 
+/**
+ * One requested service. Price and duration are never taken from the client —
+ * `variantId` only says *which* variant; the server reads its own numbers.
+ */
 export class CreateBookingItemDto {
   @Type(() => Number)
   @IsInt()
   @IsPositive()
   serviceId: number;
 
-  /** Duration and price come from the variant when one is chosen. */
+  /** Chosen variant of `serviceId`; omitted means the service itself. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -24,16 +29,20 @@ export class CreateBookingItemDto {
   variantId?: number;
 }
 
+/**
+ * `POST /bookings`. No price, duration, end time or status fields — the
+ * backend derives all of them from database records.
+ */
 export class CreateBookingDto {
-  /** The staff member who will perform the services. */
+  /** The stylist who will perform the services (a StylistProfile id). */
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  staffId: number;
+  stylistId: number;
 
-  /** ISO 8601 start of the booking; items run back-to-back from here. */
+  /** ISO 8601 start; items run back-to-back from here. */
   @IsDateString()
-  startAt: string;
+  startsAt: string;
 
   @IsArray()
   @ArrayNotEmpty()
@@ -43,5 +52,6 @@ export class CreateBookingDto {
 
   @IsOptional()
   @IsString()
-  notes?: string;
+  @MaxLength(1000)
+  customerNote?: string;
 }

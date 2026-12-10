@@ -11,6 +11,7 @@ import { ExpoPushProvider } from './providers/expo-push.provider.js';
 export type NotificationTypeValue =
   | 'BOOKING_CREATED'
   | 'BOOKING_CONFIRMED'
+  | 'BOOKING_REJECTED'
   | 'BOOKING_CANCELLED'
   | 'BOOKING_COMPLETED'
   | 'BOOKING_REMINDER'

@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8a9f0d682384d0ce8f8cdd28918dbdf43d01a2b050986f6fbe9b92a4da876c90'>;
+  StorageHashBase<'8fe68798d6346c0feaf1f423078ce0aec80b8deac1d093142ef9db01b9340aac'>;
 export type ExecutionHash =
-  ExecutionHashBase<'a85f57931f5b9a178feb2c9994840b4687247b01f101f8283d1871cf8326881d'>;
+  ExecutionHashBase<'eb7467026eb070dd9c006a36f20af1e123952c64d93b69b9131a8e6964d4238c'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -275,8 +275,10 @@ type FieldTypeOverrides = {
     readonly models: {
       readonly Booking: {
         readonly status: {
-          readonly output: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
-          readonly input: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+          readonly output:
+            'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REJECTED' | 'NO_SHOW';
+          readonly input:
+            'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REJECTED' | 'NO_SHOW';
         };
       };
       readonly CustomerProfile: {
@@ -296,6 +298,7 @@ type FieldTypeOverrides = {
           readonly output:
             | 'BOOKING_CREATED'
             | 'BOOKING_CONFIRMED'
+            | 'BOOKING_REJECTED'
             | 'BOOKING_CANCELLED'
             | 'BOOKING_COMPLETED'
             | 'BOOKING_REMINDER'
@@ -303,6 +306,7 @@ type FieldTypeOverrides = {
           readonly input:
             | 'BOOKING_CREATED'
             | 'BOOKING_CONFIRMED'
+            | 'BOOKING_REJECTED'
             | 'BOOKING_CANCELLED'
             | 'BOOKING_COMPLETED'
             | 'BOOKING_REMINDER'
@@ -338,8 +342,10 @@ type ColumnTypeOverrides = {
   readonly public: {
     readonly Booking: {
       readonly status: {
-        readonly output: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
-        readonly input: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+        readonly output:
+          'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REJECTED' | 'NO_SHOW';
+        readonly input:
+          'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'REJECTED' | 'NO_SHOW';
       };
     };
     readonly CustomerProfile: {
@@ -356,6 +362,7 @@ type ColumnTypeOverrides = {
         readonly output:
           | 'BOOKING_CREATED'
           | 'BOOKING_CONFIRMED'
+          | 'BOOKING_REJECTED'
           | 'BOOKING_CANCELLED'
           | 'BOOKING_COMPLETED'
           | 'BOOKING_REMINDER'
@@ -363,6 +370,7 @@ type ColumnTypeOverrides = {
         readonly input:
           | 'BOOKING_CREATED'
           | 'BOOKING_CONFIRMED'
+          | 'BOOKING_REJECTED'
           | 'BOOKING_CANCELLED'
           | 'BOOKING_COMPLETED'
           | 'BOOKING_REMINDER'
@@ -406,39 +414,48 @@ export namespace Models {
   };
   export type public_Booking = {
     bookingCode: FieldOutputTypes['public']['Booking']['bookingCode'];
+    cancellationReason: FieldOutputTypes['public']['Booking']['cancellationReason'];
     createdAt: FieldOutputTypes['public']['Booking']['createdAt'];
     customerId: FieldOutputTypes['public']['Booking']['customerId'];
-    endAt: FieldOutputTypes['public']['Booking']['endAt'];
+    customerNote: FieldOutputTypes['public']['Booking']['customerNote'];
+    endsAt: FieldOutputTypes['public']['Booking']['endsAt'];
     id: FieldOutputTypes['public']['Booking']['id'];
-    notes: FieldOutputTypes['public']['Booking']['notes'];
-    staffId: FieldOutputTypes['public']['Booking']['staffId'];
-    startAt: FieldOutputTypes['public']['Booking']['startAt'];
+    rejectionReason: FieldOutputTypes['public']['Booking']['rejectionReason'];
+    startsAt: FieldOutputTypes['public']['Booking']['startsAt'];
     status: FieldOutputTypes['public']['Booking']['status'];
-    totalDurationMinutes: FieldOutputTypes['public']['Booking']['totalDurationMinutes'];
+    stylistId: FieldOutputTypes['public']['Booking']['stylistId'];
+    totalDuration: FieldOutputTypes['public']['Booking']['totalDuration'];
     totalPrice: FieldOutputTypes['public']['Booking']['totalPrice'];
     updatedAt: FieldOutputTypes['public']['Booking']['updatedAt'];
-    customer: public_User;
+    customer: public_CustomerProfile;
     items: public_BookingItem[];
-    staff: public_User;
-    readonly [RelationKeys]?: 'customer' | 'items' | 'staff';
+    stylist: public_StylistProfile;
+    readonly [RelationKeys]?: 'customer' | 'items' | 'stylist';
   };
   export type public_BookingItem = {
     bookingId: FieldOutputTypes['public']['BookingItem']['bookingId'];
     createdAt: FieldOutputTypes['public']['BookingItem']['createdAt'];
     durationMinutes: FieldOutputTypes['public']['BookingItem']['durationMinutes'];
-    endAt: FieldOutputTypes['public']['BookingItem']['endAt'];
     id: FieldOutputTypes['public']['BookingItem']['id'];
-    position: FieldOutputTypes['public']['BookingItem']['position'];
+    order: FieldOutputTypes['public']['BookingItem']['order'];
+    price: FieldOutputTypes['public']['BookingItem']['price'];
     serviceId: FieldOutputTypes['public']['BookingItem']['serviceId'];
     serviceName: FieldOutputTypes['public']['BookingItem']['serviceName'];
-    startAt: FieldOutputTypes['public']['BookingItem']['startAt'];
-    unitPrice: FieldOutputTypes['public']['BookingItem']['unitPrice'];
+    updatedAt: FieldOutputTypes['public']['BookingItem']['updatedAt'];
     variantId: FieldOutputTypes['public']['BookingItem']['variantId'];
     variantName: FieldOutputTypes['public']['BookingItem']['variantName'];
     booking: public_Booking;
     service: public_Service;
     variant: public_ServiceVariant | null;
     readonly [RelationKeys]?: 'booking' | 'service' | 'variant';
+  };
+  export type public_BusinessHour = {
+    closeTime: FieldOutputTypes['public']['BusinessHour']['closeTime'];
+    dayOfWeek: FieldOutputTypes['public']['BusinessHour']['dayOfWeek'];
+    id: FieldOutputTypes['public']['BusinessHour']['id'];
+    isClosed: FieldOutputTypes['public']['BusinessHour']['isClosed'];
+    openTime: FieldOutputTypes['public']['BusinessHour']['openTime'];
+    readonly [RelationKeys]?: never;
   };
   export type public_Category = {
     createdAt: FieldOutputTypes['public']['Category']['createdAt'];
@@ -460,8 +477,9 @@ export namespace Models {
     id: FieldOutputTypes['public']['CustomerProfile']['id'];
     updatedAt: FieldOutputTypes['public']['CustomerProfile']['updatedAt'];
     userId: FieldOutputTypes['public']['CustomerProfile']['userId'];
+    bookings: public_Booking[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'bookings' | 'user';
   };
   export type public_DeviceToken = {
     createdAt: FieldOutputTypes['public']['DeviceToken']['createdAt'];
@@ -558,8 +576,25 @@ export namespace Models {
     specialization: FieldOutputTypes['public']['StylistProfile']['specialization'];
     updatedAt: FieldOutputTypes['public']['StylistProfile']['updatedAt'];
     userId: FieldOutputTypes['public']['StylistProfile']['userId'];
+    bookings: public_Booking[];
+    timeOffs: public_StylistTimeOff[];
     user: public_User;
-    readonly [RelationKeys]?: 'user';
+    readonly [RelationKeys]?: 'bookings' | 'timeOffs' | 'user';
+  };
+  export type public_StylistTimeOff = {
+    endsAt: FieldOutputTypes['public']['StylistTimeOff']['endsAt'];
+    id: FieldOutputTypes['public']['StylistTimeOff']['id'];
+    reason: FieldOutputTypes['public']['StylistTimeOff']['reason'];
+    startsAt: FieldOutputTypes['public']['StylistTimeOff']['startsAt'];
+    stylistId: FieldOutputTypes['public']['StylistTimeOff']['stylistId'];
+    stylist: public_StylistProfile;
+    readonly [RelationKeys]?: 'stylist';
+  };
+  export type public_TimeSlot = {
+    id: FieldOutputTypes['public']['TimeSlot']['id'];
+    isActive: FieldOutputTypes['public']['TimeSlot']['isActive'];
+    startTime: FieldOutputTypes['public']['TimeSlot']['startTime'];
+    readonly [RelationKeys]?: never;
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -603,6 +638,7 @@ export declare const models: {
     AdminProfile: Models.public_AdminProfile;
     Booking: Models.public_Booking;
     BookingItem: Models.public_BookingItem;
+    BusinessHour: Models.public_BusinessHour;
     Category: Models.public_Category;
     CustomerProfile: Models.public_CustomerProfile;
     DeviceToken: Models.public_DeviceToken;
@@ -613,6 +649,8 @@ export declare const models: {
     ServiceVariant: Models.public_ServiceVariant;
     StaffProfile: Models.public_StaffProfile;
     StylistProfile: Models.public_StylistProfile;
+    StylistTimeOff: Models.public_StylistTimeOff;
+    TimeSlot: Models.public_TimeSlot;
     User: Models.public_User;
     UserRole: Models.public_UserRole;
   };
@@ -715,6 +753,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly cancellationReason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -729,7 +773,13 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly endAt: {
+                readonly customerNote: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly endsAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
@@ -746,19 +796,13 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly notes: {
+                readonly rejectionReason: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
-                readonly staffId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly startAt: {
+                readonly startsAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
@@ -775,7 +819,13 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly totalDurationMinutes: {
+                readonly stylistId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly totalDuration: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
@@ -811,27 +861,27 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'Booking_staffId_idx_ce92c64e';
-                  readonly prefix: 'Booking_staffId_idx';
-                  readonly columns: readonly ['staffId'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'Booking_staffId_startAt_idx_e21ac44a';
-                  readonly prefix: 'Booking_staffId_startAt_idx';
-                  readonly columns: readonly ['staffId', 'startAt'];
-                  readonly unique: false;
-                },
-                {
-                  readonly name: 'Booking_startAt_endAt_idx_9d707d87';
-                  readonly prefix: 'Booking_startAt_endAt_idx';
-                  readonly columns: readonly ['startAt', 'endAt'];
+                  readonly name: 'Booking_startsAt_endsAt_idx_11b019e2';
+                  readonly prefix: 'Booking_startsAt_endsAt_idx';
+                  readonly columns: readonly ['startsAt', 'endsAt'];
                   readonly unique: false;
                 },
                 {
                   readonly name: 'Booking_status_idx_e98638ab';
                   readonly prefix: 'Booking_status_idx';
                   readonly columns: readonly ['status'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Booking_stylistId_idx_125c92b1';
+                  readonly prefix: 'Booking_stylistId_idx';
+                  readonly columns: readonly ['stylistId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Booking_stylistId_startsAt_idx_4018fc9a';
+                  readonly prefix: 'Booking_stylistId_startsAt_idx';
+                  readonly columns: readonly ['stylistId', 'startsAt'];
                   readonly unique: false;
                 },
               ];
@@ -844,7 +894,7 @@ type ContractBase = Omit<
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
+                    readonly tableName: 'CustomerProfile';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -852,11 +902,11 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Booking';
-                    readonly columns: readonly ['staffId'];
+                    readonly columns: readonly ['stylistId'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
+                    readonly tableName: 'StylistProfile';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -884,13 +934,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly endAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -901,7 +944,13 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly position: {
+                readonly order: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly price: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
@@ -919,17 +968,11 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly startAt: {
+                readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
-                readonly unitPrice: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly variantId: {
@@ -946,7 +989,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['bookingId', 'position'] }];
+              uniques: readonly [{ readonly columns: readonly ['bookingId', 'order'] }];
               indexes: readonly [
                 {
                   readonly name: 'BookingItem_bookingId_idx_17848f4a';
@@ -1005,6 +1048,52 @@ type ContractBase = Omit<
                   };
                 },
               ];
+            };
+            readonly BusinessHour: {
+              columns: {
+                readonly closeTime: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly dayOfWeek: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isClosed: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly openTime: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['dayOfWeek'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly Category: {
               columns: {
@@ -1831,6 +1920,117 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly StylistTimeOff: {
+              columns: {
+                readonly endsAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly startsAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly stylistId: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'StylistTimeOff_stylistId_idx_125c92b1';
+                  readonly prefix: 'StylistTimeOff_stylistId_idx';
+                  readonly columns: readonly ['stylistId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'StylistTimeOff_stylistId_startsAt_idx_4018fc9a';
+                  readonly prefix: 'StylistTimeOff_stylistId_startsAt_idx';
+                  readonly columns: readonly ['stylistId', 'startsAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'StylistTimeOff';
+                    readonly columns: readonly ['stylistId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'StylistProfile';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly TimeSlot: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly isActive: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly startTime: {
+                  readonly dataType: 'pg/time';
+                  readonly codecId: 'pg/time-string@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['startTime'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'TimeSlot_isActive_idx_77fe3ba1';
+                  readonly prefix: 'TimeSlot_isActive_idx';
+                  readonly columns: readonly ['isActive'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
+            };
             readonly User: {
               columns: {
                 readonly createdAt: {
@@ -1985,6 +2185,7 @@ type ContractBase = Omit<
                 'CONFIRMED',
                 'COMPLETED',
                 'CANCELLED',
+                'REJECTED',
                 'NO_SHOW',
               ];
             };
@@ -2001,6 +2202,7 @@ type ContractBase = Omit<
               readonly values: readonly [
                 'BOOKING_CREATED',
                 'BOOKING_CONFIRMED',
+                'BOOKING_REJECTED',
                 'BOOKING_CANCELLED',
                 'BOOKING_COMPLETED',
                 'BOOKING_REMINDER',
@@ -2030,6 +2232,10 @@ type ContractBase = Omit<
     readonly BookingItem: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BookingItem';
+    };
+    readonly BusinessHour: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'BusinessHour';
     };
     readonly Category: { readonly namespace: 'public' & NamespaceId; readonly model: 'Category' };
     readonly CustomerProfile: {
@@ -2062,6 +2268,11 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'StylistProfile';
     };
+    readonly StylistTimeOff: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StylistTimeOff';
+    };
+    readonly TimeSlot: { readonly namespace: 'public' & NamespaceId; readonly model: 'TimeSlot' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly UserRole: { readonly namespace: 'public' & NamespaceId; readonly model: 'UserRole' };
   };
@@ -2143,6 +2354,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly cancellationReason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2155,7 +2370,11 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly endAt: {
+              readonly customerNote: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly endsAt: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
@@ -2167,15 +2386,11 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly notes: {
+              readonly rejectionReason: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly staffId: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
-              };
-              readonly startAt: {
+              readonly startsAt: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
@@ -2187,7 +2402,11 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly totalDurationMinutes: {
+              readonly stylistId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly totalDuration: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -2206,7 +2425,10 @@ type ContractBase = Omit<
             };
             readonly relations: {
               readonly customer: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CustomerProfile';
+                };
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
@@ -2225,12 +2447,15 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['bookingId'];
                 };
               };
-              readonly staff: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+              readonly stylist: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StylistProfile';
+                };
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['staffId'];
+                  readonly localFields: readonly ['stylistId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
@@ -2240,15 +2465,17 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly bookingCode: { readonly column: 'bookingCode' };
+                readonly cancellationReason: { readonly column: 'cancellationReason' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly customerId: { readonly column: 'customerId' };
-                readonly endAt: { readonly column: 'endAt' };
+                readonly customerNote: { readonly column: 'customerNote' };
+                readonly endsAt: { readonly column: 'endsAt' };
                 readonly id: { readonly column: 'id' };
-                readonly notes: { readonly column: 'notes' };
-                readonly staffId: { readonly column: 'staffId' };
-                readonly startAt: { readonly column: 'startAt' };
+                readonly rejectionReason: { readonly column: 'rejectionReason' };
+                readonly startsAt: { readonly column: 'startsAt' };
                 readonly status: { readonly column: 'status' };
-                readonly totalDurationMinutes: { readonly column: 'totalDurationMinutes' };
+                readonly stylistId: { readonly column: 'stylistId' };
+                readonly totalDuration: { readonly column: 'totalDuration' };
                 readonly totalPrice: { readonly column: 'totalPrice' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
@@ -2272,19 +2499,15 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly endAt: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 3 };
-                };
-              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly position: {
+              readonly order: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly price: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
@@ -2296,17 +2519,13 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly startAt: {
+              readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
-              };
-              readonly unitPrice: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly variantId: {
                 readonly nullable: true;
@@ -2362,15 +2581,50 @@ type ContractBase = Omit<
                 readonly bookingId: { readonly column: 'bookingId' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly durationMinutes: { readonly column: 'durationMinutes' };
-                readonly endAt: { readonly column: 'endAt' };
                 readonly id: { readonly column: 'id' };
-                readonly position: { readonly column: 'position' };
+                readonly order: { readonly column: 'order' };
+                readonly price: { readonly column: 'price' };
                 readonly serviceId: { readonly column: 'serviceId' };
                 readonly serviceName: { readonly column: 'serviceName' };
-                readonly startAt: { readonly column: 'startAt' };
-                readonly unitPrice: { readonly column: 'unitPrice' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly variantId: { readonly column: 'variantId' };
                 readonly variantName: { readonly column: 'variantName' };
+              };
+            };
+          };
+          readonly BusinessHour: {
+            readonly fields: {
+              readonly closeTime: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/time-string@1' };
+              };
+              readonly dayOfWeek: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isClosed: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly openTime: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/time-string@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'BusinessHour';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly closeTime: { readonly column: 'closeTime' };
+                readonly dayOfWeek: { readonly column: 'dayOfWeek' };
+                readonly id: { readonly column: 'id' };
+                readonly isClosed: { readonly column: 'isClosed' };
+                readonly openTime: { readonly column: 'openTime' };
               };
             };
           };
@@ -2488,6 +2742,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly bookings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Booking';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['customerId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -3079,6 +3344,28 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly bookings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Booking';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['stylistId'];
+                };
+              };
+              readonly timeOffs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StylistTimeOff';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['stylistId'];
+                };
+              };
               readonly user: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
                 readonly cardinality: 'N:1';
@@ -3102,6 +3389,89 @@ type ContractBase = Omit<
                 readonly specialization: { readonly column: 'specialization' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly StylistTimeOff: {
+            readonly fields: {
+              readonly endsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly startsAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly stylistId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly stylist: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StylistProfile';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['stylistId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'StylistTimeOff';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly endsAt: { readonly column: 'endsAt' };
+                readonly id: { readonly column: 'id' };
+                readonly reason: { readonly column: 'reason' };
+                readonly startsAt: { readonly column: 'startsAt' };
+                readonly stylistId: { readonly column: 'stylistId' };
+              };
+            };
+          };
+          readonly TimeSlot: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly isActive: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly startTime: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/time-string@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'TimeSlot';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly isActive: { readonly column: 'isActive' };
+                readonly startTime: { readonly column: 'startTime' };
               };
             };
           };
@@ -3322,6 +3692,7 @@ type ContractBase = Omit<
               { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
               { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
               { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+              { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
               { readonly name: 'NO_SHOW'; readonly value: 'NO_SHOW' },
             ];
           };
@@ -3346,6 +3717,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'BOOKING_CREATED'; readonly value: 'BOOKING_CREATED' },
               { readonly name: 'BOOKING_CONFIRMED'; readonly value: 'BOOKING_CONFIRMED' },
+              { readonly name: 'BOOKING_REJECTED'; readonly value: 'BOOKING_REJECTED' },
               { readonly name: 'BOOKING_CANCELLED'; readonly value: 'BOOKING_CANCELLED' },
               { readonly name: 'BOOKING_COMPLETED'; readonly value: 'BOOKING_COMPLETED' },
               { readonly name: 'BOOKING_REMINDER'; readonly value: 'BOOKING_REMINDER' },
@@ -3367,6 +3739,7 @@ type ContractBase = Omit<
             { readonly name: 'CONFIRMED'; readonly value: 'CONFIRMED' },
             { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
             { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            { readonly name: 'REJECTED'; readonly value: 'REJECTED' },
             { readonly name: 'NO_SHOW'; readonly value: 'NO_SHOW' },
           ];
           readonly Gender: readonly [
@@ -3382,6 +3755,7 @@ type ContractBase = Omit<
           readonly NotificationType: readonly [
             { readonly name: 'BOOKING_CREATED'; readonly value: 'BOOKING_CREATED' },
             { readonly name: 'BOOKING_CONFIRMED'; readonly value: 'BOOKING_CONFIRMED' },
+            { readonly name: 'BOOKING_REJECTED'; readonly value: 'BOOKING_REJECTED' },
             { readonly name: 'BOOKING_CANCELLED'; readonly value: 'BOOKING_CANCELLED' },
             { readonly name: 'BOOKING_COMPLETED'; readonly value: 'BOOKING_COMPLETED' },
             { readonly name: 'BOOKING_REMINDER'; readonly value: 'BOOKING_REMINDER' },
@@ -3499,6 +3873,23 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'BookingItem';
             readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'BookingItem';
+            readonly field: 'updatedAt';
             readonly namespace: 'public';
           };
         },

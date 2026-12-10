@@ -245,22 +245,23 @@ export class UserService {
   }
 
   /**
-   * The stylists a customer can book — anyone carrying the staff or admin
-   * role, which is exactly the set `BookingService.create` will accept for
-   * `staffId`. Open to any signed-in user, so the projection is deliberately
-   * narrow: id and name are all the booking screen needs.
+   * The stylists a customer can book. Returns **StylistProfile** ids — the
+   * foreign key `Booking.stylistId` points at the profile, not the user —
+   * for every user carrying a stylist profile. Open to any signed-in user,
+   * so the projection is deliberately narrow.
    */
   async listStaff() {
-    const users = await db.orm.public.User.include('roles', (roles) =>
-      roles.select('name'),
+    const stylists = await db.orm.public.StylistProfile.include(
+      'user',
+      (user) => user.select('id', 'name'),
     ).all();
 
-    return users
-      .filter((user) =>
-        user.roles.some(
-          (role) => role.name === 'staff' || role.name === 'admin',
-        ),
-      )
-      .map((user) => ({ id: user.id, name: user.name }));
+    return stylists
+      .filter((stylist) => stylist.isAvailable)
+      .map((stylist) => ({
+        id: stylist.id,
+        name: stylist.user?.name ?? '',
+        avatar: stylist.avatar,
+      }));
   }
 }

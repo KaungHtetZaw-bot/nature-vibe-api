@@ -11,7 +11,7 @@ const users = [
     name: 'Admin',
     username: 'admin',
     email: 'admin@example.com',
-    phone: '+959100000001',
+    phone: '+959790000001',
     password: 'admin123',
     role: 'admin',
     adminProfile: {
@@ -24,7 +24,7 @@ const users = [
     name: 'Alice',
     username: 'hair-stylish',
     email: 'hair@example.com',
-    phone: '+959100000002',
+    phone: '+959790000002',
     password: 'hair123',
     role: 'staff',
     staffProfile: {
@@ -43,7 +43,7 @@ const users = [
     name: 'Bob',
     username: 'nail-stylish',
     email: 'nail@example.com',
-    phone: '+959100000003',
+    phone: '+959970000003',
     password: 'nail123',
     role: 'staff',
     staffProfile: {
@@ -62,7 +62,7 @@ const users = [
     name: 'Eddy',
     username: 'customer1',
     email: 'customer1@example.com',
-    phone: '+959100000004',
+    phone: '+959420000004',
     password: 'admin123',
     role: 'customer',
     customerProfile: {
@@ -75,7 +75,7 @@ const users = [
     name: 'Dumy',
     username: 'customer2',
     email: 'customer2@example.com',
-    phone: '+959100000005',
+    phone: '+959690000005',
     password: 'password',
     role: 'customer',
     customerProfile: {
@@ -88,7 +88,7 @@ const users = [
     name: 'Garp',
     username: 'customer3',
     email: 'customer3@example.com',
-    phone: '+959100000006',
+    phone: '+959250000006',
     password: 'password',
     role: 'customer',
     customerProfile: {
@@ -100,7 +100,7 @@ const users = [
     name: 'Mya Mya',
     username: 'customer4',
     email: 'customer4@example.com',
-    phone: '+959100000007',
+    phone: '+959780000007',
     password: 'password',
     role: 'customer',
     customerProfile: {
