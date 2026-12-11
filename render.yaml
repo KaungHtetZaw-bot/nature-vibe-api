@@ -29,7 +29,7 @@ services:
     # On a PAID plan you can move this to `preDeployCommand` instead — it then
     # runs exactly once per deploy, before the new version goes live, which is
     # also required before scaling past 1 instance (concurrent boot races).
-    startCommand: npx prisma db migrate && node dist/main
+    startCommand: NODE_OPTIONS=--max-old-space-size=2048 npx prisma db migrate && NODE_OPTIONS=--max-old-space-size=384 node dist/main
     healthCheckPath: /     # GET / returns "Hello World!" (AppController)
     envVars:
       - key: NODE_VERSION
