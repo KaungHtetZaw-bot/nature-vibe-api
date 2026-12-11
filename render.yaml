@@ -20,7 +20,9 @@ services:
     runtime: node
     region: singapore      # closest Render region to Myanmar — keep in sync with the database
     plan: free             # upgrade to 0.5c-512mb for always-on (~$7/mo)
-    buildCommand: npm ci --include=dev && npm run build
+    # Keep the larger heap scoped to the build; the web process still uses the
+    # service's normal memory budget at runtime.
+    buildCommand: NODE_OPTIONS=--max-old-space-size=2048 npm ci --include=dev --no-audit --no-fund && NODE_OPTIONS=--max-old-space-size=2048 npm run build
     # Migrations run at boot, before the app listens. `prisma db migrate`
     # replays every pending migration package in one transaction and is a
     # no-op when up to date (verified: empty DB → full schema; 2nd run clean).
