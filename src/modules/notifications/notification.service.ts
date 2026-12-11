@@ -273,7 +273,7 @@ export class NotificationService {
     }
 
     return this.expoPushProvider.sendToDevice(token, {
-      title: 'VELORA',
+      title: 'Nature Vibe Test Notification',
       body: 'Your notification system is working!',
       data: {
         screen: 'Notifications',

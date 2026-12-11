@@ -37,6 +37,7 @@ export class ExpoPushProvider {
       to: token,
       sound: 'default',
       channelId: 'nature-vibe-default-v2',
+      priority: "high",
       ...payload,
     };
 
