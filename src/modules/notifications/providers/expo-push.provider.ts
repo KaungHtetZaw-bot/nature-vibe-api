@@ -33,7 +33,12 @@ export class ExpoPushProvider {
       return { status: 'invalid-token' };
     }
 
-    const message: ExpoPushMessage = { to: token, sound: 'default', ...payload };
+    const message: ExpoPushMessage = {
+      to: token,
+      sound: 'default',
+      channelId: 'nature-vibe-default-v2',
+      ...payload,
+    };
 
     try {
       const tickets = await this.expo.sendPushNotificationsAsync([message]);
