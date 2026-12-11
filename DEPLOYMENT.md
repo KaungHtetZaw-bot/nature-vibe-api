@@ -74,6 +74,10 @@ Your local `.env` is **not** used on Render (it is gitignored and the repo has n
      (runs exactly once per deploy, before the new version goes live).
 3. **Health check:** `GET /` → `200` `Hello World!` (AppController).
 
+*(verified end-to-end: `npx prisma db migrate && node dist/main` run exactly as above →
+migrate reaches marker `8fe6879…`, Nest boots with the full route table, `GET /` → `200`,
+`GET /bookings` → `401` (auth guard), `GET /notifications` → `401`.)*
+
 Node is pinned to **22** via `NODE_VERSION` (Render checks `NODE_VERSION` first). Needed
 because the code uses import attributes (`with { type: 'json' }` in `src/prisma/db.ts`),
 which require Node ≥ 18.20 / 20.10.
@@ -180,7 +184,8 @@ Expected: `200` on `/`, `201` register, `201` login, profile JSON from `/auth/me
 | Start fails: `CLI.CONSENT_REQUIRED` during migrate | A pending migration would transform/lose data and needs an answer. Run `npx prisma db migrate` locally against a copy and answer with the flags it prints, then push. |
 | Start fails: `MIGRATION.MARKER_MISMATCH` / hash mismatch | A migration file was edited after being emitted. Re-emit: `node migrations/app/<dir>/migration.ts`, commit, redeploy. Never hand-edit `ops.json`/`migration.json`. |
 | `OTP_SECRET must be at least 32 characters` | `OTP_SECRET` missing/short in the service env vars. |
-| Connect from your laptop fails with an SSL error | External connections require TLS: append `?sslmode=require` to the **external** URL. (Inside Render, the internal URL needs no `sslmode`.) |
+| Connect from your laptop fails with an SSL error | External connections require TLS: append `?sslmode=require` to the **external** URL. Note the current driver treats `require` as `verify-full` (certificates are verified) — if verification fails, use `?uselibpqcompat=true&sslmode=require` instead. **Never** add `sslmode` to the **internal** URL: internal TLS uses self-signed certs, which fail verification, and the internal URL works plaintext anyway. |
+| `SECURITY WARNING: The SSL modes 'prefer'…` appears in the logs | Harmless advisory from `pg-connection-string` — it prints on every boot (locally too). No action needed. |
 | 404 on `/uploads/...` after a redeploy | Expected — uploads are ephemeral (§8). |
 | Deploy hangs / health check fails | Check **Logs**; if the DB is on the free plan and expired, the database itself must be resumed/recreated (§7). |
 | Blueprint changes don't apply | Edit `render.yaml` → Dashboard → **Blueprint → Sync**. |
