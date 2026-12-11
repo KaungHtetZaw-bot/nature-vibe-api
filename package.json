@@ -26,6 +26,7 @@
     "db:reset": "npx tsx src/prisma/reset.ts"
   },
   "dependencies": {
+    "@imagekit/nodejs": "^7.15.0",
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.0.1",
