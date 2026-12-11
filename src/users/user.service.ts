@@ -8,6 +8,7 @@ import {
 import { db } from '../prisma/db.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
 import type { UpdateAccountDto } from './dto/update-account.dto.js';
+import { UploadService } from '../modules/upload/upload.service.js';
 
 export interface CreateUserData {
   email?: string;
@@ -19,6 +20,8 @@ export interface CreateUserData {
 
 @Injectable()
 export class UserService {
+  constructor(private readonly uploadService: UploadService) {}
+
   async findByPhone(phone: string) {
     return db.orm.public.User.whereUnique({ phone })
       .include('roles', (roles) => roles.select('name'))
@@ -83,6 +86,11 @@ export class UserService {
     }
 
     return this.getMe(userId);
+  }
+
+  async updateMeAvatar(userId: number, file: Express.Multer.File) {
+    const avatar = await this.uploadService.upload(file, 'avatars');
+    return this.updateMeProfile(userId, { avatar });
   }
 
   /**

@@ -1,4 +1,17 @@
-import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  FileTypeValidator,
+  Get,
+  MaxFileSizeValidator,
+  ParseFilePipe,
+  Patch,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth/jwt-auth.guard.js';
@@ -6,6 +19,8 @@ import { RolesGuard } from '../auth/guards/roles/roles.guard.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UpdateAccountDto } from './dto/update-account.dto.js';
 import { UserService } from './user.service.js';
+
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
 interface AuthenticatedRequest extends Request {
   user: { userId: number; email: string; roles: string[] };
@@ -39,6 +54,25 @@ export class UserController {
     @Body() dto: UpdateAccountDto,
   ) {
     return this.userService.updateMeAccount(req.user.userId, dto);
+  }
+
+  @Patch('me/avatar')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_AVATAR_SIZE } }),
+  )
+  updateMeAvatar(
+    @Req() req: AuthenticatedRequest,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_AVATAR_SIZE }),
+          new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp)$/ }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.userService.updateMeAvatar(req.user.userId, file);
   }
 
   /**

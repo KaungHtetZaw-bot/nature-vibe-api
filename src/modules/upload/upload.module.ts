@@ -13,5 +13,6 @@ import { STORAGE_PROVIDER } from './providers/storage.provider.js';
       useClass: LocalStorageProvider,
     },
   ],
+  exports: [UploadService],
 })
 export class UploadModule {}
