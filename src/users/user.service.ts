@@ -316,7 +316,8 @@ export class UserService {
    * The stylists a customer can book. Returns **StylistProfile** ids — the
    * foreign key `Booking.stylistId` points at the profile, not the user —
    * for every user carrying a stylist profile. Open to any signed-in user,
-   * so the projection is deliberately narrow.
+   * so the projection carries only the public booking-decision fields (bio,
+   * experience, specialization) and nothing private.
    */
   async listStaff() {
     const stylists = await db.orm.public.StylistProfile.include(
@@ -330,6 +331,9 @@ export class UserService {
         id: stylist.id,
         name: stylist.user?.name ?? '',
         avatar: stylist.avatar,
+        bio: stylist.bio,
+        experienceYears: stylist.experienceYears,
+        specialization: stylist.specialization,
       }));
   }
 }
