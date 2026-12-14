@@ -5,7 +5,7 @@ const nailServiceTemplates = [
     name: "Classic Manicure",
     description:
       "Nail trimming, shaping, cuticle care, hand massage, and regular polish.",
-    imageUrl: "/uploads/services/classic-manicure.png",
+    imageUrl: "services/classic-manicure.png",
     basePrice: 12000,
     durationMinutes: 35,
     isActive: true,
@@ -14,7 +14,7 @@ const nailServiceTemplates = [
     name: "Gel Manicure",
     description:
       "Nail shaping, cuticle care, and UV-cured long-wear gel polish.",
-    imageUrl: "/uploads/services/gel-manicure.png",
+    imageUrl: "services/gel-manicure.jpg",
     basePrice: 20000,
     durationMinutes: 45,
     isActive: true,
@@ -23,7 +23,7 @@ const nailServiceTemplates = [
     name: "Spa Pedicure",
     description:
       "Warm foot soak, callus removal, sugar scrub exfoliation, massage, and polish.",
-    imageUrl: "/uploads/services/spa-pedicure.png",
+    imageUrl: "services/spa-pedicure.jpg",
     basePrice: 25000,
     durationMinutes: 50,
     isActive: true,
@@ -41,7 +41,7 @@ const nailServiceTemplates = [
     name: "Acrylic Full Set",
     description:
       "Custom-length acrylic nail extensions with shaping and single-color finish.",
-    imageUrl: "/uploads/services/acrylic-full-set.png",
+    imageUrl: "services/acrylic-full-set.jpeg",
     basePrice: 40000,
     durationMinutes: 75,
     isActive: true,
@@ -59,7 +59,7 @@ const nailServiceTemplates = [
     name: "Soft Gel Extensions (Gel-X)",
     description:
       "Lightweight full-cover soft gel tips sculpted for a natural look.",
-    imageUrl: "/uploads/services/gel-x-extensions.png",
+    imageUrl: "services/gel-x-extensions.jpg",
     basePrice: 45000,
     durationMinutes: 60,
     isActive: true,
@@ -77,7 +77,7 @@ const nailServiceTemplates = [
     name: "Custom Nail Art",
     description:
       "Hand-painted designs, chrome, ombre, or rhinestone accents.",
-    imageUrl: "/uploads/services/custom-nail-art.png",
+    imageUrl: "services/custom-nail-art.jpg",
     basePrice: 15000,
     durationMinutes: 30,
     isActive: true,

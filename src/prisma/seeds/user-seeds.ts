@@ -34,6 +34,7 @@ const users = [
     },
     stylistProfile: {
       bio: 'Cut, colour and blow-outs — ten years behind the chair.',
+      avatar: 'avatars/alice-avatar.jpg',
       experienceYears: 10,
       specialization: ['Hair', 'Color', 'Styling'],
       isAvailable: true,
@@ -53,6 +54,7 @@ const users = [
     },
     stylistProfile: {
       bio: 'Gel, acrylic and hand-painted nail art.',
+      avatar: 'avatars/bob-avatar.jpg',
       experienceYears: 6,
       specialization: ['Nails', 'Nail Art'],
       isAvailable: true,
