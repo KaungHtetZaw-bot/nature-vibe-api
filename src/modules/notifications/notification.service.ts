@@ -5,17 +5,11 @@ import type { AuthenticatedUser } from '../../auth/strategies/jwt/jwt.strategy.j
 import { QueryNotificationDto } from './dto/query-notification.dto.js';
 import { RegisterDeviceDto } from './dto/register-device.dto.js';
 import { SendPushDto } from './dto/send-push.dto.js';
+import {
+  categoryForNotificationType,
+  type NotificationTypeValue,
+} from './notification.constants.js';
 import { ExpoPushProvider } from './providers/expo-push.provider.js';
-
-/** Every value the `Notification.type` column accepts (contract valueSet `NotificationType`). */
-export type NotificationTypeValue =
-  | 'BOOKING_CREATED'
-  | 'BOOKING_CONFIRMED'
-  | 'BOOKING_REJECTED'
-  | 'BOOKING_CANCELLED'
-  | 'BOOKING_COMPLETED'
-  | 'BOOKING_REMINDER'
-  | 'GENERAL';
 
 /** JSON payload stored in `Notification.data` — enough for the client to deep-link. */
 export type NotificationData = Record<string, string | number | boolean | null>;
@@ -86,27 +80,37 @@ export class NotificationService {
       }
 
       const data = this.buildPushData(input, notificationId);
+      const category = categoryForNotificationType(input.type);
+      const accepted: Array<{ token: string; ticketId: string }> = [];
+
       await Promise.all(
         devices.map(async (device) => {
-          const result = await this.expoPushProvider.sendToDevice(device.token, {
-            title: input.title,
-            body: input.body,
-            data,
-          });
+          const result = await this.expoPushProvider.sendToDevice(
+            device.token,
+            {
+              title: input.title,
+              body: input.body,
+              data,
+            },
+            category,
+          );
 
           if (result.status === 'invalid-token') {
-            await db.orm.public.DeviceToken.where({ token: device.token })
-              .update({ isActive: false });
-            this.logger.warn(
-              `Deactivated stale device token for user ${input.userId}`,
-            );
+            await this.deactivateToken(device.token, input.userId);
           } else if (result.status === 'failed') {
             this.logger.warn(
               `Push to user ${input.userId} failed: ${result.error}`,
             );
+          } else {
+            accepted.push({ token: device.token, ticketId: result.id });
           }
         }),
       );
+
+      // A ticket only means "Expo accepted the message". Receipts report
+      // what FCM/APNs actually did and are the only way to catch a token
+      // that died after the send (uninstall, revoked permission).
+      await this.reconcileReceipts(accepted, input.userId);
     } catch (error) {
       this.logger.warn(
         `Push fan-out failed: ${
@@ -114,6 +118,42 @@ export class NotificationService {
         }`,
       );
     }
+  }
+
+  /** Deactivate a token Expo reported as permanently dead. */
+  private async deactivateToken(token: string, userId: number): Promise<void> {
+    await db.orm.public.DeviceToken.where({ token }).update({
+      isActive: false,
+    });
+    this.logger.warn(`Deactivated stale device token for user ${userId}`);
+  }
+
+  /**
+   * Poll receipts for accepted tickets and deactivate the devices whose
+   * tokens came back `DeviceNotRegistered`. Best-effort: receipt problems
+   * must never fail the notification fan-out.
+   */
+  private async reconcileReceipts(
+    accepted: ReadonlyArray<{ token: string; ticketId: string }>,
+    userId: number,
+  ): Promise<void> {
+    if (accepted.length === 0) return;
+
+    const failures = await this.expoPushProvider.checkReceipts(
+      accepted.map((entry) => entry.ticketId),
+    );
+    const deadTickets = new Set(
+      failures.filter((failure) => failure.dead).map((f) => f.ticketId),
+    );
+    if (deadTickets.size === 0) return;
+
+    await Promise.all(
+      accepted.map(async ({ token, ticketId }) => {
+        if (deadTickets.has(ticketId)) {
+          await this.deactivateToken(token, userId);
+        }
+      }),
+    );
   }
 
   /** Push data payload; `type` + row id let the client route taps. */
