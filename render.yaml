@@ -56,6 +56,10 @@ services:
       # Uncomment to be prompted for a value in the Render Dashboard:
       # - key: EXPO_ACCESS_TOKEN
       #   sync: false
+      - key: IMAGEKIT_PRIVATE_KEY
+        sync: false
+      - key: IMAGEKIT_ROOT_FOLDER
+        value: nature-vibe
     # One-time DB seed (admin/services accounts) after the FIRST successful
     # deploy — see DEPLOYMENT.md §6. Seeds are idempotent but reset seeded
     # users' display names, so prefer running it manually once:

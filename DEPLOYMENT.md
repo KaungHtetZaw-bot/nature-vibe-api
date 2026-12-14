@@ -135,11 +135,10 @@ EXPO_PUBLIC_API_URL=https://nature-vibe-api.onrender.com
 
 ## 8. Known limitations / follow-ups
 
-- **Uploaded files are ephemeral.** `local-storage.provider.ts` writes to
-  `cwd/uploads/images`, and Render's filesystem is wiped on every redeploy. Avatars/images
-  uploaded in production will vanish on the next deploy. Proper fix (follow-up): make the
-  upload root configurable via env (e.g. `UPLOAD_DIR`) + attach a Render persistent disk
-  (`disk: mountPath:` — the mount path cannot be the repo root, hence the code change).
+- **Image uploads:** set `IMAGEKIT_PRIVATE_KEY` in Render to store avatars and service
+  images in ImageKit. Without it, the API intentionally falls back to local storage for
+  development; Render's local filesystem is ephemeral and uploaded files will be lost on
+  redeploy.
 - **No CORS setup.** There is no `enableCors()` — fine for the React Native app (native
   fetch/XHR ignores CORS). Add it before ever running the app on web or a browser.
 - **Staff seed passwords are < 8 characters** (`hair123`, `nail123`) so staff cannot log

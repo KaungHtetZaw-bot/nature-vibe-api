@@ -26,6 +26,7 @@ export class LocalStorageProvider implements StorageProvider {
     folder: string,
   ): Promise<string> {
     const allowedFolders = [
+      'avatars',
       'categories',
       'services',
       'service-variants',
