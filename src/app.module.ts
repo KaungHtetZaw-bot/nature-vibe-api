@@ -32,6 +32,19 @@ import { NotificationModule } from './modules/notifications/notification.module.
         },
       },
     }),
+    // Admin bookings panel — plain static files (admin/index.html), no build
+    // step. The page itself is public; every API call it makes requires a
+    // JWT, so an admin/staff login is the only way to see any data.
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'admin'),
+      serveRoot: '/admin',
+      serveStaticOptions: {
+        setHeaders: (res) => {
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('Referrer-Policy', 'same-origin');
+        },
+      },
+    }),
     AuthModule, 
     UserModule, 
     CategoryModule, 

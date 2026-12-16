@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Nature Vibe — Bookings</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <!-- ------------------------------------------------------------ sign in -->
+    <section id="login-view" class="view">
+      <div class="login-card">
+        <p class="brand-mark">Nature Vibe</p>
+        <h1>Bookings panel</h1>
+        <p class="muted">
+          Sign in with an <strong>admin</strong> or <strong>staff</strong>
+          account to review, confirm and reject bookings.
+        </p>
+
+        <form id="login-form" novalidate>
+          <label class="field">
+            <span>Email</span>
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              required
+              placeholder="admin@example.com"
+            />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              placeholder="••••••••"
+            />
+          </label>
+
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+
+          <button id="login-submit" class="btn btn-primary btn-block" type="submit">
+            Sign in
+          </button>
+        </form>
+
+        <p class="fineprint">Customer accounts cannot open this panel.</p>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------- panel -->
+    <section id="panel-view" class="view" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">Nature Vibe</span>
+          <span class="brand-sub">Bookings</span>
+        </div>
+        <div class="account">
+          <span id="account-name" class="account-name"></span>
+          <span id="account-role" class="pill"></span>
+          <button id="logout-btn" class="btn btn-ghost" type="button">
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="access-warning" class="banner banner-warn" role="alert" hidden>
+          This account does not have booking access. Sign out and use an admin
+          or staff account.
+        </div>
+
+        <div id="list-error" class="banner banner-error" role="alert" hidden>
+          <span id="list-error-text"></span>
+          <button id="list-retry" class="btn btn-small" type="button">
+            Retry
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <div
+            id="status-filters"
+            class="chips"
+            role="group"
+            aria-label="Filter by status"
+          >
+            <button class="chip is-active" data-status="" type="button">All</button>
+            <button class="chip" data-status="PENDING" type="button">
+              Pending
+            </button>
+            <button class="chip" data-status="CONFIRMED" type="button">
+              Confirmed
+            </button>
+            <button class="chip" data-status="COMPLETED" type="button">
+              Completed
+            </button>
+            <button class="chip" data-status="CANCELLED" type="button">
+              Cancelled
+            </button>
+            <button class="chip" data-status="REJECTED" type="button">
+              Rejected
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <span id="result-count" class="muted"></span>
+            <button id="refresh-btn" class="btn btn-small" type="button">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="list-head" aria-hidden="true">
+          <span>Booking</span>
+          <span>Customer</span>
+          <span>Stylist</span>
+          <span>When</span>
+          <span class="num">Price</span>
+          <span>Status</span>
+          <span class="actions-col">Actions</span>
+        </div>
+
+        <div id="booking-list" class="list" role="list"></div>
+
+        <p id="empty-state" class="empty" hidden>No bookings match this filter.</p>
+        <p id="loading-state" class="empty" hidden>Loading bookings…</p>
+
+        <nav class="pager" aria-label="Pagination">
+          <button id="prev-page" class="btn btn-small" type="button">Previous</button>
+          <span id="page-label" class="muted"></span>
+          <button id="next-page" class="btn btn-small" type="button">Next</button>
+        </nav>
+      </main>
+    </section>
+
+    <!-- ------------------------------------------------------ booking detail -->
+    <div
+      id="detail-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title"
+      hidden
+    >
+      <div class="modal-backdrop" data-close="detail"></div>
+      <div class="modal-card">
+        <header class="modal-head">
+          <div>
+            <p class="eyebrow">Booking</p>
+            <h2 id="detail-title"></h2>
+          </div>
+          <button
+            class="icon-btn"
+            type="button"
+            data-close="detail"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div id="detail-body" class="modal-body"></div>
+
+        <footer class="modal-foot">
+          <span id="detail-status" class="pill"></span>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close="detail">
+              Close
+            </button>
+            <button
+              id="detail-reject"
+              class="btn btn-danger"
+              type="button"
+              hidden
+            >
+              Reject
+            </button>
+            <button
+              id="detail-confirm"
+              class="btn btn-primary"
+              type="button"
+              hidden
+            >
+              Confirm
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ---------------------------------------------------------- reject form -->
+    <div
+      id="reject-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reject-title"
+      hidden
+    >
+      <div class="modal-backdrop" data-close="reject"></div>
+      <div class="modal-card modal-narrow">
+        <header class="modal-head">
+          <div>
+            <p class="eyebrow">Reject booking</p>
+            <h2 id="reject-title"></h2>
+          </div>
+          <button
+            class="icon-btn"
+            type="button"
+            data-close="reject"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div class="modal-body">
+          <label class="field">
+            <span>Reason <em>(required — the customer sees this)</em></span>
+            <textarea
+              id="reject-reason"
+              rows="4"
+              maxlength="500"
+              placeholder="e.g. Stylist unavailable at that time"
+            ></textarea>
+            <span id="reject-count" class="counter muted">0 / 500</span>
+          </label>
+          <p id="reject-error" class="form-error" role="alert" hidden></p>
+        </div>
+
+        <footer class="modal-foot">
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close="reject">
+              Cancel
+            </button>
+            <button id="reject-submit" class="btn btn-danger" type="button" disabled>
+              Reject booking
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

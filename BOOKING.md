@@ -261,3 +261,60 @@ services 51–60):
 - legacy payload (`staffId`/`startAt`/`notes`) → 400
 - notifications land with `screen: "BookingDetails"`; a failing push does not
   fail the booking
+
+---
+
+## 10. Admin panel (`/admin`)
+
+A dependency-free bookings panel for admin/staff accounts, served by the API
+itself — no build step, no extra deploy, no new package.
+
+| File | Role |
+|---|---|
+| `admin/index.html` | markup: sign-in, list, detail + reject dialogs |
+| `admin/admin.css` | styles: botanical palette, rows collapse to cards ≤900px |
+| `admin/app.js` | vanilla ES2020: session, list/filters/pagination, confirm/reject |
+| `src/app.module.ts` | second `ServeStaticModule` (`rootPath ./admin`, `serveRoot /admin`) |
+
+### What it does
+
+- **Sign in** with `POST /auth/login` (email + password). Customer accounts
+  get an access-warning banner — and would be `403` by `@Roles('admin','staff')`
+  anyway, so the server, not the page, is the gate.
+- **List** `GET /bookings?page&limit&status` with status chips (All / Pending /
+  Confirmed / Completed / Cancelled / Rejected), result count and pagination.
+- **Detail dialog**: line items, customer note, rejection/cancellation
+  reasons, price and duration — opened by clicking a row (keyboard: Enter/Space).
+- **Confirm** `PATCH /bookings/:id/confirm` and **Reject**
+  `PATCH /bookings/:id/reject` — both offered only while status is `PENDING`
+  (the API only allows that transition), inline on the row and in the dialog.
+  Reject requires a reason (≤500 chars, live counter, submit disabled while
+  empty); success toasts and reloads the list.
+- **Session**: stored in `localStorage`, one silent `POST /auth/refresh`
+  retry on `401` (merging into the *live* session so a rotated refresh token
+  is never written back — the API revokes on reuse), `POST /auth/logout` on
+  sign out, session restored on reload.
+
+### Security and delivery
+
+- The HTML/JS/CSS is public but **contains no data**: every call carries a
+  Bearer token, so only admin/staff credentials can read or change anything.
+- Served from the same Render service at `https://<service>/admin/` — no
+  environment variables, no CORS (same origin).
+- `Content-Security-Policy` meta (self-only script/style/connect), plus
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`,
+  `noindex`. API data is inserted with `esc()` (HTML-escaped) everywhere.
+
+### Verified
+
+Against the live API with curl: `/auth/login|refresh|me`, `GET /bookings`
+(`{data, meta}`), reject `400` on an empty reason, `404` on an unknown id,
+`401` on a bad token.
+
+In a browser, against a contract-identical local double: wrong-password
+error, customer-role warning, list rendering (codes, `12,000 Ks` integer MMK
+prices, status badges, local-time dates), detail dialog with items/notes,
+reject (empty → submit disabled, filled → row flips to Rejected + toast),
+confirm, status filters and the empty state, pagination, sign-out, session
+restore across reload, and the `401 → refresh → retry` path (exactly one
+refresh call, one `401`).

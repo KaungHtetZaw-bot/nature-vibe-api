@@ -170,10 +170,16 @@ TOKEN=$(curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
 curl -s "$BASE/auth/me"      -H "Authorization: Bearer $TOKEN"
 curl -s "$BASE/bookings/me"  -H "Authorization: Bearer $TOKEN"
 curl -s "$BASE/notifications/unread-count" -H "Authorization: Bearer $TOKEN"
+
+# 5. admin bookings panel — static page served by this same service
+curl -i "$BASE/admin/"
 ```
 
 Expected: `200` on `/`, `201` register, `201` login, profile JSON from `/auth/me`.
 (`register` → 201 with a `profiles.customer` row; login → `{ accessToken, refreshToken }`.)
+`/admin/` → `200` HTML: the bookings panel (sign in with an admin/staff
+account — see `BOOKING.md` §10). It has no data of its own; every call it
+makes needs a JWT.
 
 ## 10. Troubleshooting
 
